@@ -1,0 +1,81 @@
+.container {
+  container-type: inline-size;
+  padding: 1rem clamp(1rem, 3vw, 1.75rem) 0;
+}
+
+.banner {
+  --gutter: clamp(1.5rem, 3.3cqw, 3rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-areas: "heading portrait" "offer portrait";
+  overflow: hidden;
+  border: 1px solid #39363e;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 84% 80%, #37323f, #242229 42%, #19181d 74%);
+  color: #faf8fb;
+}
+
+.heading { grid-area: heading; align-self: end; padding: 1.75rem 0 0 var(--gutter); }
+.brand { color: #ccc6d5; font-size: .8125rem; font-weight: 600; }
+.heading h2 {
+  margin-top: .875rem;
+  font-size: clamp(2rem, 4.15cqw, 3.75rem);
+  font-weight: 550;
+  line-height: 1.04;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+
+.portrait { grid-area: portrait; position: relative; overflow: hidden; min-height: 8rem; }
+.portrait img {
+  position: absolute;
+  top: 9%;
+  left: 48%;
+  width: auto;
+  height: 136%;
+  max-width: none;
+  transform: translateX(-50%);
+}
+
+.offer { grid-area: offer; padding: .75rem 0 1.75rem var(--gutter); }
+.offer > p { max-width: 50ch; color: #c9c6cf; font-size: .875rem; line-height: 1.55; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .875rem; margin-top: 1.25rem; }
+.actions button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: .625rem;
+  padding: .5rem 1rem;
+  border-radius: 6px;
+  background: #f0ecf3;
+  color: #221f27;
+  font-size: .8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+.actions button:hover:enabled { background: #fff; }
+.actions button:active:enabled { background: #ddd5e5; }
+.actions button:focus-visible { outline: 2px solid #cda9ff; outline-offset: 3px; }
+.actions button:disabled { opacity: .7; cursor: wait; }
+.actions button svg { flex: none; transition: transform .15s ease; }
+.actions button:is(:hover, :focus-visible):enabled svg { transform: translateX(2px); }
+.actions span { color: #c5bfce; font-size: .75rem; }
+
+@container (max-width: 38rem) {
+  .banner {
+    --gutter: 1.125rem;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas: "heading portrait" "offer offer";
+  }
+  .heading { align-self: center; padding-block: 1.5rem; }
+  .heading h2 { margin-top: .75rem; font-size: clamp(1.5rem, 8cqw, 2.5rem); text-wrap: wrap; }
+  .portrait img { height: 134%; top: 8%; left: 50%; }
+  .offer { padding: .875rem var(--gutter) 1rem; border-top: 1px solid #36333c; background: #1a191e; }
+  .actions { margin-top: .875rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .actions button, .actions button svg { transition: none; }
+  .actions button:is(:hover, :focus-visible):enabled svg { transform: none; }
+}

@@ -34,7 +34,7 @@ export function MarketplacePublicView() {
   const tCommon = useTranslations("common");
   const { isDark } = useTheme();
 
-  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [loginReason, setLoginReason] = useState<"purchase" | "trial" | null>(null);
   const [detailProduct, setDetailProduct] = useState<MarketplaceProduct | null>(
     null,
   );
@@ -83,19 +83,19 @@ export function MarketplacePublicView() {
       // Persistimos el intent para que el dashboard reabra el modal tras autenticación
       setAuthIntent({ productId: product.id, tab: "overview" });
     }
-    setShowLoginModal(true);
+    setLoginReason("purchase");
   };
 
   const handleRequestLogin = useCallback((intent: MarketplaceAuthIntent) => {
     setAuthIntent(intent);
     sessionStorage.setItem("pending_purchase_modal_id", intent.productId);
-    setShowLoginModal(true);
+    setLoginReason("purchase");
   }, []);
 
   return (
     <AuthPromptProvider onRequestLogin={handleRequestLogin}>
       <div className="flex flex-col w-full min-w-0 bg-[#020202] selection:bg-violet-500/25 selection:text-white">
-        <MarketplacePublicHero />
+        <MarketplacePublicHero onStartTrial={() => setLoginReason("trial")} />
 
         <div
           className="relative bg-[#020202] px-6 sm:px-10 lg:px-16 pb-24 sm:pb-32 pt-6 sm:pt-8 overflow-visible"
@@ -238,9 +238,9 @@ export function MarketplacePublicView() {
 
         {/* Modals */}
         <LoginModal
-          isOpen={showLoginModal}
-          onClose={() => setShowLoginModal(false)}
-          message={t("login_to_acquire")}
+          isOpen={loginReason !== null}
+          onClose={() => setLoginReason(null)}
+          message={t(loginReason === "trial" ? "promo_banner_login_to_try" : "login_to_acquire")}
         />
 
         {detailProduct && (
