@@ -7,12 +7,6 @@ import { couponsService } from "@/features/coupons/services/coupons.service";
 import { useApiAuth } from "@/lib/use-api-auth";
 import { Tag, X, CircleNotch } from "@phosphor-icons/react";
 import { settingsApi } from "@/features/settings/api/settings.api";
-import dynamic from "next/dynamic";
-
-const UpgradePlanModal = dynamic(
-  () => import("@/features/billing/components/modals/UpgradePlanModal").then((mod) => mod.UpgradePlanModal),
-  { ssr: false }
-);
 import { useLocalProductPrice } from "@/features/billing/hooks/useLocalProductPrice";
 import { motion, AnimatePresence } from "motion/react";
 import { useTranslations } from "next-intl";
@@ -27,7 +21,6 @@ export function CouponFAB({ onRequireLogin }: CouponFABProps = {}) {
   const t = useTranslations("marketplace");
 
   const [isOpen, setIsOpen] = useState(false);
-  const [isPlansOpen, setIsPlansOpen] = useState(false);
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -346,27 +339,12 @@ export function CouponFAB({ onRequireLogin }: CouponFABProps = {}) {
                     </button>
                   </>
                 )}
-                {!requiresLogin && (
-                  <button
-                    type="button"
-                    onClick={() => { setIsOpen(false); setIsPlansOpen(true); }}
-                    className="self-start text-xs text-white/70 hover:text-white cursor-pointer"
-                  >
-                    {t("view_plans")}
-                  </button>
-                )}
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {isPlansOpen && (
-        <UpgradePlanModal
-          isOpen={isPlansOpen}
-          onClose={() => setIsPlansOpen(false)}
-        />
-      )}
     </>
   );
 }

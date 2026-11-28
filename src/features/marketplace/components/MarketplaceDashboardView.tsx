@@ -4,6 +4,7 @@ import React, { useRef, useState, useEffect } from "react";
 import { useTheme } from "@/features/shared/contexts/ThemeContext";
 import dynamic from "next/dynamic";
 import { MarketplaceCatalogToolbar } from "./MarketplaceCatalogToolbar";
+import { MarketplacePlansAction } from "./MarketplacePlansAction";
 import { ProductCardCompact } from "./ProductCardCompact";
 import { UpcomingReleaseCard, UPCOMING_RELEASES } from "./UpcomingReleaseCard";
 import { ProductSkeleton } from "./ProductSkeleton";
@@ -437,7 +438,7 @@ export function MarketplaceDashboardView() {
           />
 
           <div className="px-5 sm:px-6 lg:px-7 pt-6">
-            <MarketplaceCatalogToolbar {...toolbar} coupon={<CouponFAB />} />
+            <MarketplaceCatalogToolbar {...toolbar} plansAction={<MarketplacePlansAction />} coupon={<CouponFAB />} />
           </div>
 
           <AnimatePresence mode="wait">

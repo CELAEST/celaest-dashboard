@@ -7,6 +7,7 @@ import { UpcomingReleaseCard, UPCOMING_RELEASES } from "./UpcomingReleaseCard";
 import { MarketplaceProduct } from "../types";
 import { useMarketplaceCatalog } from "../hooks/useMarketplaceCatalog";
 import { MarketplaceCatalogToolbar } from "./MarketplaceCatalogToolbar";
+import { MarketplacePlansAction } from "./MarketplacePlansAction";
 import { CouponFAB } from "./CouponFAB";
 import { MagnifyingGlass, ArrowCounterClockwise } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
@@ -77,6 +78,7 @@ export function MarketplacePublicView() {
           <div className="relative z-10 max-w-[85rem] mx-auto mb-5">
             <MarketplaceCatalogToolbar
               {...toolbar}
+              plansAction={<MarketplacePlansAction isPublic />}
               coupon={<CouponFAB onRequireLogin={() => setLoginReason("coupon")} />}
             />
           </div>

@@ -17,6 +17,7 @@ interface Props {
   rating: number;
   price: CatalogPriceRange;
   coupon: ReactNode;
+  plansAction: ReactNode;
   onQuery: (value: string) => void;
   onCategory: (value: string) => void;
   onSort: (value: SearchFilter["sort"]) => void;
@@ -29,7 +30,7 @@ const plans = ["Starter+", "Pro Tier", "Enterprise"];
 const sorts = ["price_asc", "price_desc", "rating"] as const;
 
 export function MarketplaceCatalogToolbar({
-  count, query, category, sort, tier, rating, price, coupon,
+  count, query, category, sort, tier, rating, price, coupon, plansAction,
   onQuery, onCategory, onSort, onTier, onRating, onPrice,
 }: Props) {
   const t = useTranslations("marketplace");
@@ -63,7 +64,7 @@ export function MarketplaceCatalogToolbar({
       <div className={styles.heading}>
         <h2>{t("catalog")}</h2>
         {count !== undefined && <span aria-live="polite">{t("solutions_available", { count })}</span>}
-        <div className={styles.coupon}>{coupon}</div>
+        <div className={styles.actions}>{plansAction}{coupon}</div>
       </div>
       <div className={styles.bar}>
         <div className={styles.categories} role="group" aria-label={t("categories")}>
