@@ -79,9 +79,14 @@ export function useMarketplaceProducts() {
   }, [filters.page, setFilters]);
 
   const handleReset = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
     reset();
     refetch();
   }, [reset, refetch]);
+
+  useEffect(() => () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+  }, []);
 
   return {
     products: data?.products || [],

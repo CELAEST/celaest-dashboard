@@ -5,8 +5,9 @@ import { MarketplacePublicHero } from "./MarketplacePublicHero";
 import { ProductCardCompact } from "./ProductCardCompact";
 import { UpcomingReleaseCard, UPCOMING_RELEASES } from "./UpcomingReleaseCard";
 import { MarketplaceProduct } from "../types";
-import { useMarketplaceProducts } from "../hooks/useMarketplaceProducts";
-import { useTheme } from "@/features/shared/hooks/useTheme";
+import { useMarketplaceCatalog } from "../hooks/useMarketplaceCatalog";
+import { MarketplaceCatalogToolbar } from "./MarketplaceCatalogToolbar";
+import { CouponFAB } from "./CouponFAB";
 import { MagnifyingGlass, ArrowCounterClockwise } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
@@ -31,47 +32,16 @@ const ProductDetailModal = dynamic(
 
 export function MarketplacePublicView() {
   const t = useTranslations("marketplace");
-  const tCommon = useTranslations("common");
-  const { isDark } = useTheme();
 
-  const [loginReason, setLoginReason] = useState<"purchase" | "trial" | null>(null);
+  const [loginReason, setLoginReason] = useState<"purchase" | "trial" | "coupon" | null>(null);
   const [detailProduct, setDetailProduct] = useState<MarketplaceProduct | null>(
     null,
   );
 
-  // Data from Storefront
   const {
-    products,
-    loading: isLoading,
-    reset,
-    error: marketplaceError,
-    refresh: refreshMarketplace,
-  } = useMarketplaceProducts();
-
-  const [selectedTier, setSelectedTier] = useState<string>("all");
-
-  const PLAN_TIERS = React.useMemo(
-    () => [
-      { id: "all", label: tCommon("all") },
-      { id: "Starter+", label: "Starter+" },
-      { id: "Pro Tier", label: "Pro Tier" },
-      { id: "Enterprise", label: "Enterprise" },
-    ],
-    [tCommon],
-  );
-
-  const visibleProducts = React.useMemo(() => {
-    return products.filter((p) => {
-      if (selectedTier === "all") return true;
-      const tierName =
-        p.min_plan_tier >= 3
-          ? "Enterprise"
-          : p.min_plan_tier === 2
-            ? "Pro Tier"
-            : "Starter+";
-      return tierName === selectedTier;
-    });
-  }, [products, selectedTier]);
+    visibleProducts, loading: isLoading, toolbar, resetCatalog, showUpcoming,
+    error: marketplaceError, refresh: refreshMarketplace,
+  } = useMarketplaceCatalog();
 
   const handleViewDetails = (product: MarketplaceProduct) => {
     setDetailProduct(product);
@@ -104,54 +74,11 @@ export function MarketplacePublicView() {
           {/* Subtle landing atmospheric aura */}
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(167,139,250,0.05),transparent_70%)]" />
 
-          {/* Master Editorial Catalog Header: Zero-Box Symmetrical Architecture */}
-          <div className="relative z-10 max-w-[85rem] mx-auto mb-10 sm:mb-12">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 pb-6 border-b border-[#24242b]">
-              <div className="flex flex-col gap-2 text-left max-w-2xl">
-                <span className="text-[10px] font-mono tracking-[0.25em] uppercase text-violet-400/90 font-semibold">
-                  {t("progressive_rollout_badge")} · {visibleProducts.length} EN PRODUCCIÓN + {UPCOMING_RELEASES.length} EN HOJA DE RUTA
-                </span>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.03em] text-white">
-                  {t("available_solutions")}
-                </h2>
-                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-sans">
-                  {t("progressive_rollout_note")}
-                </p>
-              </div>
-
-              {/* Zero-Box Editorial Typography Switcher (CELAEST Landing Standard) */}
-              <div
-                className="flex items-center gap-5 sm:gap-6 flex-wrap"
-                role="tablist"
-                aria-label={t("filter_by_plan")}
-              >
-                <span className="font-mono text-[11px] text-zinc-500 uppercase tracking-[0.16em]">
-                  PLAN:
-                </span>
-                <div className="flex items-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar py-1">
-                  {PLAN_TIERS.map((tier) => {
-                    const isSelected = selectedTier === tier.id;
-                    return (
-                      <button
-                        key={tier.id}
-                        type="button"
-                        onClick={() => setSelectedTier(tier.id)}
-                        className={`relative py-1 text-xs sm:text-sm tracking-wider font-medium transition-colors cursor-pointer shrink-0 ${
-                          isSelected
-                            ? "text-white font-semibold"
-                            : "text-zinc-500 hover:text-zinc-300"
-                        }`}
-                      >
-                        {tier.label}
-                        {isSelected && (
-                          <span className="absolute -bottom-1.5 left-0 right-0 h-[2px] bg-violet-400 shadow-[0_0_8px_rgba(167,139,250,0.7)]" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+          <div className="relative z-10 max-w-[85rem] mx-auto mb-5">
+            <MarketplaceCatalogToolbar
+              {...toolbar}
+              coupon={<CouponFAB onRequireLogin={() => setLoginReason("coupon")} />}
+            />
           </div>
 
           {isLoading ? (
@@ -205,11 +132,7 @@ export function MarketplacePublicView() {
               </p>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedTier("all");
-                  reset();
-                  refreshMarketplace();
-                }}
+                onClick={resetCatalog}
                 className="mt-5 w-full sm:w-auto px-5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl text-xs font-mono font-semibold uppercase tracking-wider text-white/80 hover:text-violet-200 bg-white/[0.05] hover:bg-violet-500/10 border border-white/10 hover:border-violet-500/30 transition-all cursor-pointer shadow-xs active:scale-95 flex items-center justify-center gap-2"
               >
                 <ArrowCounterClockwise size={13} weight="bold" />
@@ -228,7 +151,7 @@ export function MarketplacePublicView() {
                   priority={index < 3}
                 />
               ))}
-              {selectedTier === "all" &&
+              {showUpcoming &&
                 UPCOMING_RELEASES.map((item) => (
                   <UpcomingReleaseCard key={item.id} item={item} />
                 ))}
@@ -240,7 +163,7 @@ export function MarketplacePublicView() {
         <LoginModal
           isOpen={loginReason !== null}
           onClose={() => setLoginReason(null)}
-          message={t(loginReason === "trial" ? "promo_banner_login_to_try" : "login_to_acquire")}
+          message={t(loginReason === "trial" ? "promo_banner_login_to_try" : loginReason === "coupon" ? "catalog_coupon_login" : "login_to_acquire")}
         />
 
         {detailProduct && (

@@ -3,11 +3,11 @@
 import React, { useRef, useState, useEffect } from "react";
 import { useTheme } from "@/features/shared/contexts/ThemeContext";
 import dynamic from "next/dynamic";
-import { MarketplaceFilterSidebar } from "./MarketplaceFilterSidebar";
+import { MarketplaceCatalogToolbar } from "./MarketplaceCatalogToolbar";
 import { ProductCardCompact } from "./ProductCardCompact";
 import { UpcomingReleaseCard, UPCOMING_RELEASES } from "./UpcomingReleaseCard";
 import { ProductSkeleton } from "./ProductSkeleton";
-import { useMarketplaceProducts } from "../hooks/useMarketplaceProducts";
+import { useMarketplaceCatalog } from "../hooks/useMarketplaceCatalog";
 import { MarketplaceProduct } from "../types";
 import {
   consumeAuthIntent,
@@ -69,13 +69,13 @@ export function MarketplaceDashboardView() {
   const {
     products,
     loading: isLoading,
-    total,
-    filters,
-    updateFilters,
-    reset,
+    visibleProducts,
+    showUpcoming,
+    toolbar,
+    resetCatalog,
     error: marketplaceError,
     refresh: refreshMarketplace,
-  } = useMarketplaceProducts();
+  } = useMarketplaceCatalog();
 
   const {
     assets,
@@ -192,64 +192,6 @@ export function MarketplaceDashboardView() {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const shouldHideCta = isPaidPlan && !isCelaestContext;
 
-  // Handlers para filtros - Conectados al store
-  const handleCategoryChange = (category: string) => {
-    // Si la categoría es "all", limpiamos el filtro (undefined o "")
-    if (category === "all") {
-      updateFilters({ category: "" });
-    } else {
-      // El sidebar maneja multi-selección localmente, pero el API por ahora soporta una categoría
-      // Adaptamos para soportar la selección simple del API por ahora
-      updateFilters({ category });
-    }
-  };
-
-  // Rating filter is applied client-side because the backend SearchFilter
-  // doesn't expose a min_rating field. We persist the selection in local
-  // state and filter the rendered list before mapping.
-  const [selectedRating, setSelectedRating] = useState<number>(0);
-  const [selectedTier, setSelectedTier] = useState<string>("all");
-
-  const handleRatingChange = (rating: number) => {
-    setSelectedRating(rating);
-    // Optional: when the user picks a rating tier, also bias the sort toward
-    // the best-rated items so the visible cards stay relevant.
-    if (rating > 0) {
-      updateFilters({ sort: "rating" });
-    }
-  };
-
-  // Derive the active price range id from the store filters so the sidebar
-  // reflects the real state instead of being hardcoded to "all".
-  const activePriceRange: string = (() => {
-    const { min_price: min, max_price: max } = filters;
-    if (min === undefined && max === undefined) return "all";
-    if (min === 0 && max === 0) return "free";
-    if (min === 0 && max === 50) return "0-50";
-    if (min === 50 && max === 200) return "50-200";
-    if (min === 200 && max === undefined) return "200+";
-    return "all";
-  })();
-
-  const handlePriceRangeChange = (range: string) => {
-    // range format: "all" | "free" | "0-50" | "50-200" | "200+"
-    if (range === "all") {
-      updateFilters({ min_price: undefined, max_price: undefined });
-      return;
-    }
-    if (range === "free") {
-      updateFilters({ min_price: 0, max_price: 0 });
-      return;
-    }
-    if (range.includes("+")) {
-      const min = parseInt(range.replace("+", ""));
-      updateFilters({ min_price: min, max_price: undefined });
-      return;
-    }
-    const [min, max] = range.split("-").map(Number);
-    updateFilters({ min_price: min, max_price: max });
-  };
-
   const handlePurchaseAction = () => {
     // En público, adquirir redirige a login (_product reservado para futuro uso)
     setShowLoginModal(true);
@@ -284,12 +226,6 @@ export function MarketplaceDashboardView() {
     setSelectedProduct(product);
   };
 
-  const clearFilters = () => {
-    reset();
-    setSelectedTier("all");
-    setSelectedRating(0);
-    refreshMarketplace();
-  };
 
   useEffect(() => {
     contentScrollRef.current?.scrollTo({ top: 0 });
@@ -484,21 +420,6 @@ export function MarketplaceDashboardView() {
 
       {/* Main Content - Zero-Scroll Container */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Funnel Sidebar - Desktop */}
-        <div className="hidden lg:block h-full min-h-0">
-          <MarketplaceFilterSidebar
-            selectedCategories={filters.category ? [filters.category] : ["all"]}
-            onCategoryChange={handleCategoryChange}
-            selectedTier={selectedTier}
-            onTierChange={setSelectedTier}
-            selectedRating={selectedRating}
-            onRatingChange={handleRatingChange}
-            priceRange={activePriceRange}
-            onPriceRangeChange={handlePriceRangeChange}
-            totalProducts={total}
-          />
-        </div>
-
         {/* Product Grid - Natural Scroll (Obsidian Base) */}
         <div
           ref={contentScrollRef}
@@ -515,6 +436,10 @@ export function MarketplaceDashboardView() {
             }}
           />
 
+          <div className="px-5 sm:px-6 lg:px-7 pt-6">
+            <MarketplaceCatalogToolbar {...toolbar} coupon={<CouponFAB />} />
+          </div>
+
           <AnimatePresence mode="wait">
             {isLoading ? (
               <div
@@ -526,23 +451,6 @@ export function MarketplaceDashboardView() {
                 ))}
               </div>
             ) : (() => {
-              // Client-side rating and tier filtering
-              const visibleProducts = products.filter((p) => {
-                if (selectedRating > 0 && (p.rating_avg ?? 0) < selectedRating) {
-                  return false;
-                }
-                if (selectedTier !== "all") {
-                  const tierName =
-                    p.min_plan_tier >= 3
-                      ? "Enterprise"
-                      : p.min_plan_tier === 2
-                        ? "Pro Tier"
-                        : "Starter+";
-                  if (tierName !== selectedTier) return false;
-                }
-                return true;
-              });
-
               if (marketplaceError && visibleProducts.length === 0) {
                 return (
                   <motion.div
@@ -584,7 +492,7 @@ export function MarketplaceDashboardView() {
                   {tMarketplace("no_products_found")}
                 </p>
                 <button
-                  onClick={clearFilters}
+                  onClick={resetCatalog}
                   className="mt-3 px-4 py-2 rounded-xl text-xs font-semibold bg-white text-black hover:bg-white/90 transition-all cursor-pointer"
                 >
                   {tMarketplace("clear_filters")}
@@ -611,9 +519,7 @@ export function MarketplaceDashboardView() {
                     />
                   );
                 })}
-                {selectedTier === "all" &&
-                  !filters.q &&
-                  !filters.category &&
+                {showUpcoming &&
                   UPCOMING_RELEASES.map((item) => (
                     <UpcomingReleaseCard key={item.id} item={item} />
                   ))}
@@ -624,8 +530,6 @@ export function MarketplaceDashboardView() {
         </div>
       </div>
 
-      {/* Coupon Floating Action Button */}
-      <CouponFAB />
     </div>
   );
 }
