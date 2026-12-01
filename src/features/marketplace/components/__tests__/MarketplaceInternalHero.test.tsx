@@ -38,22 +38,6 @@ vi.mock("@/lib/use-api-auth", () => ({
   }),
 }));
 
-vi.mock("motion/react", () => ({
-  AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  motion: {
-    section: ({
-      children,
-      ...rest
-    }: React.HTMLAttributes<HTMLElement> & Record<string, unknown>) => {
-      const { initial: _i, animate: _a, exit: _e, ...domProps } = rest;
-      void _i;
-      void _a;
-      void _e;
-      return <section {...domProps}>{children}</section>;
-    },
-  },
-}));
-
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (err: unknown) => void;
@@ -114,17 +98,14 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
     const prefsDeferred = deferred<{ preferences: { raw: string | null } }>();
     mockGetPreferences.mockReturnValueOnce(prefsDeferred.promise);
 
-    const { container, rerender } = render(<MarketplaceInternalHero isLoading={true} />);
+    const { rerender } = render(<MarketplaceInternalHero isLoading={true} />);
 
     // Frame 0 while both isLoading=true and getPreferences is pending
-    expect(container.querySelector(".comm-commercial-strip")).toBeNull();
-    expect(screen.queryByRole("region", { name: /15 Días Gratis/i })).toBeNull();
-    expect(screen.queryByText("WELCOME")).toBeNull();
+    expect(screen.queryByRole("region", { name: /Habla inglés con Liam/i })).toBeNull();
 
     // Catalog finishes loading, but getPreferences is still pending -> STILL hidden (no flash!)
     rerender(<MarketplaceInternalHero isLoading={false} />);
-    expect(container.querySelector(".comm-commercial-strip")).toBeNull();
-    expect(screen.queryByText("WELCOME")).toBeNull();
+    expect(screen.queryByRole("region", { name: /Habla inglés con Liam/i })).toBeNull();
 
     // Even if resolved as eligible only AFTER both settle, no premature render occurred above
     await act(async () => {
@@ -134,9 +115,9 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
     });
 
     await waitFor(() => {
-      expect(container.querySelector(".comm-commercial-strip")).not.toBeNull();
+      expect(screen.getByRole("region", { name: /Habla inglés con Liam/i })).toBeInTheDocument();
     });
-    expect(screen.getByText("WELCOME")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Probar 15 días gratis/i })).toBeInTheDocument();
   });
 
   it("stays completely hidden (0ms flash) when localStorage is empty but DB says marketplace_coupon_used: true, and clears stale WELCOME coupon", async () => {
@@ -147,11 +128,10 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
     const prefsDeferred = deferred<{ preferences: { raw: string | null } }>();
     mockGetPreferences.mockReturnValueOnce(prefsDeferred.promise);
 
-    const { container } = render(<MarketplaceInternalHero isLoading={false} />);
+    render(<MarketplaceInternalHero isLoading={false} />);
 
     // Before API resolves (localStorage empty): hidden!
-    expect(container.querySelector(".comm-commercial-strip")).toBeNull();
-    expect(screen.queryByText("WELCOME")).toBeNull();
+    expect(screen.queryByRole("region", { name: /Habla inglés con Liam/i })).toBeNull();
 
     // API responds that coupon is already used
     await act(async () => {
@@ -169,9 +149,7 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
     expect(mockGetPreferences).toHaveBeenCalledTimes(1);
 
     // Remains hidden forever and active WELCOME coupon is purged
-    expect(container.querySelector(".comm-commercial-strip")).toBeNull();
-    expect(screen.queryByRole("region", { name: /15 Días Gratis/i })).toBeNull();
-    expect(screen.queryByText("WELCOME")).toBeNull();
+    expect(screen.queryByRole("region", { name: /Habla inglés con Liam/i })).toBeNull();
     expect(useMarketplaceCouponStore.getState().activeCoupon).toBeNull();
   });
 
@@ -180,13 +158,13 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
       preferences: { raw: JSON.stringify({ marketplace_coupon_used: false }) },
     });
 
-    const { container } = render(<MarketplaceInternalHero isLoading={false} />);
+    render(<MarketplaceInternalHero isLoading={false} />);
 
     await waitFor(() => {
-      expect(screen.getByRole("region", { name: /15 Días Gratis/i })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: /Habla inglés con Liam/i })).toBeInTheDocument();
     });
-    expect(container.querySelector(".comm-commercial-strip")).not.toBeNull();
-    expect(screen.getByText("WELCOME")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Liam, el mentor de Lingua" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Probar 15 días gratis/i })).toBeInTheDocument();
   });
 
   it("hides the banner and purges WELCOME when backend trial status reports already_used even if prefs say false", async () => {
@@ -207,12 +185,12 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
       activeCoupon: { code: "WELCOME", type: "percentage", value: 100, isTrial: true, trialDays: 15 },
     });
 
-    const { container } = render(<MarketplaceInternalHero isLoading={false} />);
+    render(<MarketplaceInternalHero isLoading={false} />);
 
     await waitFor(() => {
       expect(localStorage.getItem("celaest_coupon_used")).toBe("true");
     });
-    expect(container.querySelector(".comm-commercial-strip")).toBeNull();
+    expect(screen.queryByRole("region", { name: /Habla inglés con Liam/i })).toBeNull();
     expect(useMarketplaceCouponStore.getState().activeCoupon).toBeNull();
   });
 
@@ -222,12 +200,12 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
     });
     const onTrialClaimed = vi.fn();
 
-    const { container } = render(
+    render(
       <MarketplaceInternalHero isLoading={false} onTrialClaimed={onTrialClaimed} />,
     );
 
     const cta = await waitFor(() =>
-      screen.getByRole("button", { name: /WELCOME/i }),
+      screen.getByRole("button", { name: /Probar 15 días gratis/i }),
     );
     fireEvent.click(cta);
 
@@ -237,7 +215,7 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
     });
     expect(localStorage.getItem("celaest_coupon_used")).toBe("true");
     await waitFor(() => {
-      expect(container.querySelector(".comm-commercial-strip")).toBeNull();
+      expect(screen.queryByRole("region", { name: /Habla inglés con Liam/i })).toBeNull();
     });
   });
 });

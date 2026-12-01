@@ -1,18 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useId, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMarketplaceCouponStore } from "../store";
 import { couponsService } from "@/features/coupons/services/coupons.service";
 import { useApiAuth } from "@/lib/use-api-auth";
-import { Tag, X, CheckCircle, CircleNotch, Lightning } from "@phosphor-icons/react";
+import { Tag, X, CircleNotch } from "@phosphor-icons/react";
 import { settingsApi } from "@/features/settings/api/settings.api";
-import dynamic from "next/dynamic";
-
-const UpgradePlanModal = dynamic(
-  () => import("@/features/billing/components/modals/UpgradePlanModal").then((mod) => mod.UpgradePlanModal),
-  { ssr: false }
-);
 import { useLocalProductPrice } from "@/features/billing/hooks/useLocalProductPrice";
 import { motion, AnimatePresence } from "motion/react";
 import { useTranslations } from "next-intl";
@@ -27,13 +21,13 @@ export function CouponFAB({ onRequireLogin }: CouponFABProps = {}) {
   const t = useTranslations("marketplace");
 
   const [isOpen, setIsOpen] = useState(false);
-  const [isPlansOpen, setIsPlansOpen] = useState(false);
-  const [isPlanHovered, setIsPlanHovered] = useState(false);
-  const [isCouponHovered, setIsCouponHovered] = useState(false);
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const couponTrigger = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const tCommon = useTranslations("common");
 
   const searchParams = useSearchParams();
   const requiresLogin = !token || !orgId;
@@ -57,9 +51,17 @@ export function CouponFAB({ onRequireLogin }: CouponFABProps = {}) {
         setIsOpen(false);
       }
     }
+    function handleEscape(event: KeyboardEvent) {
+      if (!isOpen || event.key !== "Escape") return;
+      setIsOpen(false);
+      couponTrigger.current?.focus();
+    }
+
     document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, [isOpen]);
 
@@ -201,17 +203,28 @@ export function CouponFAB({ onRequireLogin }: CouponFABProps = {}) {
 
   return (
     <>
-      <div ref={containerRef} className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-3.5 sm:right-6 z-30 flex flex-col items-end gap-2.5">
+      <div ref={containerRef} className="relative">
+        <button
+          ref={couponTrigger}
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={isOpen ? panelId : undefined}
+          onClick={() => requestLoginOrRun(() => setIsOpen(!isOpen))}
+          className="flex min-h-[38px] items-center gap-2 whitespace-nowrap rounded-md border border-[#343039] bg-[#121116] px-2.5 text-[13px] text-[#d0cad6] hover:bg-[#242129] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 cursor-pointer"
+        >
+          <Tag size={15} aria-hidden="true" />
+          {activeCoupon ? activeCoupon.code : t("apply_coupon")}
+        </button>
         {/* Popover Bubble for Coupons (Obsidian Enterprise Standard) */}
         <AnimatePresence>
           {isOpen && (
             <motion.div
-              layout
               initial={{ opacity: 0, y: 10, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
               transition={{ type: "spring", stiffness: 350, damping: 28 }}
-              className="mb-1 w-[calc(100vw-2rem)] sm:w-84 max-w-[340px] bg-[#09090B] border border-white/[0.08] rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.95)] overflow-hidden origin-bottom-right font-jakarta relative"
+              id={panelId}
+              className="absolute z-40 top-[calc(100%+8px)] right-0 w-[min(20rem,calc(100vw-3.25rem))] rounded-xl border border-white/10 bg-[#141318] shadow-xl overflow-hidden origin-top-right"
             >
               {/* 4 Tokyo architectural corner ticks */}
               <div className="absolute top-0 left-0 w-2 h-2 border-t border-l border-white/20 pointer-events-none" />
@@ -236,9 +249,9 @@ export function CouponFAB({ onRequireLogin }: CouponFABProps = {}) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
+                  onClick={() => { setIsOpen(false); couponTrigger.current?.focus(); }}
                   className="w-6 h-6 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white transition-colors flex items-center justify-center cursor-pointer"
-                  aria-label="Cerrar"
+                  aria-label={tCommon("close")}
                 >
                   <X className="w-3.5 h-3.5" weight="bold" />
                 </button>
@@ -289,10 +302,11 @@ export function CouponFAB({ onRequireLogin }: CouponFABProps = {}) {
                 ) : (
                   <>
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/50">
+                      <label htmlFor={panelId + "-code"} className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/50">
                         {t("coupon_code")}
                       </label>
                       <input
+                        id={panelId + "-code"}
                         type="text"
                         value={code}
                         onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -329,109 +343,8 @@ export function CouponFAB({ onRequireLogin }: CouponFABProps = {}) {
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* ── BOTONES FLOTANTES APILADOS (COLAPSADOS 44px CON ÍCONO 100% CENTRADO) ── */}
-        <div className="flex flex-col items-end gap-2.5">
-          {/* 1. Botón Superior: Planes & Upgrade */}
-          <motion.button
-            layout
-            transition={{ type: "spring", stiffness: 350, damping: 28 }}
-            onMouseEnter={() => setIsPlanHovered(true)}
-            onMouseLeave={() => setIsPlanHovered(false)}
-            onClick={() => requestLoginOrRun(() => setIsPlansOpen(true))}
-            className={`h-11 rounded-full bg-[#0B0B0F]/95 backdrop-blur-2xl border border-white/[0.12] hover:border-amber-400/40 shadow-[0_12px_36px_rgba(0,0,0,0.8)] flex items-center overflow-hidden transition-all duration-300 cursor-pointer ${
-              isPlanHovered
-                ? "w-auto pr-4 pl-0 bg-[#0E0E14]"
-                : "w-11 justify-center p-0"
-            }`}
-          >
-            {/* Contenedor Rígido de Ícono 100% Centrado (44px × 44px) */}
-            <div className="w-11 h-11 flex items-center justify-center shrink-0">
-              <Lightning size={18} weight="fill" className="text-amber-400" />
-            </div>
-
-            {isPlanHovered && (
-              <motion.span
-                initial={{ opacity: 0, x: 4 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="text-xs font-semibold text-white whitespace-nowrap pr-1 -ml-1"
-              >
-                {t("view_plans")}
-              </motion.span>
-            )}
-          </motion.button>
-
-          {/* 2. Botón Inferior: Canjear Cupón */}
-          <motion.button
-            layout
-            transition={{ type: "spring", stiffness: 350, damping: 28 }}
-            onMouseEnter={() => setIsCouponHovered(true)}
-            onMouseLeave={() => setIsCouponHovered(false)}
-            onClick={() => requestLoginOrRun(() => setIsOpen(!isOpen))}
-            className={`h-11 rounded-full bg-[#0B0B0F]/95 backdrop-blur-2xl border shadow-[0_12px_36px_rgba(0,0,0,0.8)] flex items-center overflow-hidden transition-all duration-300 cursor-pointer ${
-              activeCoupon
-                ? "border-emerald-400/30 text-white bg-[#0B0B0F]/95 hover:border-emerald-400/50"
-                : "border-white/[0.12] hover:border-white/30 text-white"
-            } ${
-              isCouponHovered || isOpen
-                ? "w-auto pr-4 pl-0 bg-[#0E0E14]"
-                : "w-11 justify-center p-0"
-            }`}
-          >
-            {/* Contenedor Rígido de Ícono 100% Centrado (44px × 44px) */}
-            <div className="w-11 h-11 flex items-center justify-center shrink-0">
-              <Tag
-                size={18}
-                weight="bold"
-                className={activeCoupon ? "text-emerald-400" : "text-white/80"}
-              />
-            </div>
-
-            {(isCouponHovered || isOpen) && (
-              <motion.div
-                initial={{ opacity: 0, x: 4 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="flex items-center gap-2 whitespace-nowrap pr-2 -ml-1"
-              >
-                <span className="text-xs font-mono font-bold text-white tracking-wider">
-                  {activeCoupon ? activeCoupon.code : t("have_coupon")}
-                </span>
-                {activeCoupon && (
-                  <span className="text-[10px] font-mono font-semibold text-emerald-400">
-                    {activeCoupon.type === "percentage" ? `-${activeCoupon.value}%` : ""}
-                  </span>
-                )}
-                {activeCoupon && (
-                  <span
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      clearCoupon();
-                      if (token) {
-                        void settingsApi.updatePreferences(
-                          { marketplace_active_coupon: null },
-                          token,
-                        );
-                      }
-                      setIsOpen(false);
-                    }}
-                    className="hover:text-red-400 p-0.5 transition-colors ml-0.5 text-white/40 hover:text-red-400 cursor-pointer"
-                    title={t("remove_coupon")}
-                  >
-                    <X size={12} weight="bold" />
-                  </span>
-                )}
-              </motion.div>
-            )}
-          </motion.button>
-        </div>
       </div>
 
-      {isPlansOpen && (
-        <UpgradePlanModal
-          isOpen={isPlansOpen}
-          onClose={() => setIsPlansOpen(false)}
-        />
-      )}
     </>
   );
 }
