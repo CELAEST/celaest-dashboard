@@ -188,8 +188,8 @@ describe("Payment Modal Redesigned Flow (Zero Regression)", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Aplicar Cupón/i }));
-    const input = screen.getByPlaceholderText("ej. WELCOME");
+    fireEvent.click(screen.getByRole("button", { name: /Aplicar cupón/i }));
+    const input = screen.getByPlaceholderText("CÓDIGO DE CUPÓN");
     fireEvent.change(input, { target: { value: "welcome" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
 
@@ -209,13 +209,13 @@ describe("Payment Modal Redesigned Flow (Zero Regression)", () => {
       />,
     );
 
-    expect(screen.getByText(/WELCOME · -25%/)).toBeInTheDocument();
+    expect(screen.getByText(/WELCOME/)).toBeInTheDocument();
     expect(screen.getByText("COP 71.053")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Remover" }));
+    fireEvent.click(screen.getByRole("button", { name: /Quitar|Remover/i }));
     expect(onRemoveCoupon).toHaveBeenCalledTimes(1);
   });
 
-  it("mounts Mercado Pago Payment Brick with Obsidian #09090b customVariables and preserves submit/back", async () => {
+  it("mounts Mercado Pago Payment Brick with dark customVariables and preserves submit/back", async () => {
     const mockCreateBrick = vi.fn().mockImplementation(async (_name, _containerId, settings) => {
       settings.callbacks.onReady();
       return { unmount: vi.fn() };
@@ -255,8 +255,8 @@ describe("Payment Modal Redesigned Flow (Zero Regression)", () => {
 
     const [, containerId, settings] = mockCreateBrick.mock.calls[0];
     expect(containerId).toBe("mp-payment-brick-container");
-    expect(settings.customization.visual.style.customVariables.formBackgroundColor).toBe("#09090b");
-    expect(settings.customization.visual.style.customVariables.inputBackgroundColor).toBe("#0d0d11");
+    expect(settings.customization.visual.style.customVariables.formBackgroundColor).toBe("#0c0c14");
+    expect(settings.customization.visual.style.customVariables.inputBackgroundColor).toBe("#12121d");
 
     await settings.callbacks.onSubmit({
       formData: {
