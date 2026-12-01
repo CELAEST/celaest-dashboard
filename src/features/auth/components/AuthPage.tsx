@@ -1,8 +1,9 @@
 "use client";
 
 // Login and Registration page for CELAEST with split screen transition
-import React, { useState, useCallback, useRef } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
+import { setTrialLaunchIntent } from "@/features/marketplace/utils/authIntent";
 import { useTheme } from "@/features/shared/hooks/useTheme";
 import { motion, AnimatePresence } from "motion/react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -31,7 +32,7 @@ interface AuthPageProps {
 export const AuthPage: React.FC<AuthPageProps> = ({ defaultMode }) => {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
   const { theme } = useTheme();
   const isDark = theme === "dark";
 
@@ -46,13 +47,45 @@ export const AuthPage: React.FC<AuthPageProps> = ({ defaultMode }) => {
   const [activeField, setActiveField] = useState<AuthActiveField>(null);
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isRedirectingGoogle, setIsRedirectingGoogle] = useState(false);
   const authSubmitInFlightRef = useRef(false);
+  const autoGoogleTriggeredRef = useRef(false);
   const tAuth = useTranslations("auth");
   const bgMode: "signin" | "signup" = mode === "signup" ? "signup" : "signin";
+
+  useEffect(() => {
+    const requestedProduct = searchParams.get("product")?.toLowerCase();
+    const requestedCoupon = searchParams.get("coupon")?.toUpperCase();
+    if (requestedProduct === "lingua" || requestedCoupon === "WELCOME") {
+      setTrialLaunchIntent({ productSlug: "lingua", couponCode: "WELCOME" });
+    }
+
+    const requestedProvider = searchParams.get("provider")?.toLowerCase();
+    if (requestedProvider === "google" && !autoGoogleTriggeredRef.current) {
+      autoGoogleTriggeredRef.current = true;
+      setIsRedirectingGoogle(true);
+      void signInWithGoogle().then((res) => {
+        if (!res.success) {
+          setIsRedirectingGoogle(false);
+          toast.error(tAuth("social_error", { provider: "Google" }), {
+            description:
+              res.error?.message ||
+              tAuth("social_error_message", { provider: "Google" }),
+          });
+        }
+      });
+    }
+  }, [searchParams, signInWithGoogle, tAuth]);
 
   const getPostAuthRedirect = useCallback(() => {
     const explicitRedirect = searchParams.get("redirect");
     if (explicitRedirect) return explicitRedirect;
+
+    const requestedProduct = searchParams.get("product")?.toLowerCase();
+    const requestedCoupon = searchParams.get("coupon")?.toUpperCase();
+    if (requestedProduct === "lingua" || requestedCoupon === "WELCOME") {
+      return "/?tab=marketplace&product=lingua&coupon=WELCOME&autolaunch=1";
+    }
 
     const plan = searchParams.get("plan");
     const billingCycle = searchParams.get("billing_cycle");
@@ -159,6 +192,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ defaultMode }) => {
 
   return (
     <div className="h-[100dvh] w-full overflow-hidden flex flex-col font-sans relative">
+      {isRedirectingGoogle && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/85 backdrop-blur-md px-6 text-center text-white"
+        >
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-purple-400 border-t-transparent mb-4" />
+          <p className="text-base font-medium">Conectando con Google...</p>
+        </div>
+      )}
       <AuthBackground mode={bgMode} isDark={isDark} />
 
       {/* Centered Portal Tri-Eje Grid anchored around Viewport Meridian (x = 50%) */}

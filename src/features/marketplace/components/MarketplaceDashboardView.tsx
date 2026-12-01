@@ -20,10 +20,12 @@ import { motion, AnimatePresence } from "motion/react";
 import { useAuthStore } from "@/features/auth/stores/useAuthStore";
 import { useOrgStore } from "@/features/shared/stores/useOrgStore";
 import { useCheckoutReturn } from "../hooks/useCheckoutReturn";
+import { useAutoTrialLaunch } from "../hooks/useAutoTrialLaunch";
 import { useAssets } from "@/features/assets/hooks/useAssets";
 import { useBilling } from "@/features/billing/hooks/useBilling";
 import { LicenseModal } from "./modals/LicenseModal";
 import { WelcomeTrialPurchaseModal } from "./modals/WelcomeTrialPurchaseModal";
+import { AutoTrialStatusModal } from "./modals/AutoTrialStatusModal";
 import { toast } from "sonner";
 import { CouponFAB } from "./CouponFAB";
 import { MarketplaceInternalHero } from "./MarketplaceInternalHero";
@@ -88,6 +90,18 @@ export function MarketplaceDashboardView() {
 
   const { plan, isLoading: isBillingLoading } = useBilling();
   const [showWelcomePurchaseModal, setShowWelcomePurchaseModal] = useState(false);
+
+  const {
+    trialState,
+    isLaunchingTrial,
+    retry: retryAutoTrial,
+    dismiss: dismissAutoTrial,
+  } = useAutoTrialLaunch({
+    isAuthenticated,
+    accessToken: session?.accessToken ?? null,
+    orgId: currentOrg?.id ?? null,
+    isOrgsLoading,
+  });
 
   // Helper: determine product access level
   const checkAccess = (prod: MarketplaceProduct): "owned" | "plan" | "none" => {
@@ -267,6 +281,25 @@ export function MarketplaceDashboardView() {
     <div
       className={`h-full flex flex-col overflow-hidden ${isDark ? "text-white" : "text-gray-900"}`}
     >
+      {isLaunchingTrial && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/85 backdrop-blur-md px-6 text-center"
+        >
+          <ArrowClockwise
+            size={32}
+            className="animate-spin text-purple-400 mb-4"
+            aria-hidden="true"
+          />
+          <h2 className="text-lg sm:text-xl font-semibold text-white">
+            Activando tus 15 días gratis de CELAEST Lingua...
+          </h2>
+          <p className="mt-2 text-sm text-zinc-400 max-w-md">
+            Te estamos llevando directo a tu sesión de práctica en Lingua.
+          </p>
+        </div>
+      )}
       {/* Modals - Necesitan adaptadores si sus props son incompatibles, pero intentaremos pasarlos directo
           o mapeados si es necesario. Por ahora asumimos compatibilidad parcial o mapeo en el componente */}
       {selectedProduct && (
@@ -308,6 +341,24 @@ export function MarketplaceDashboardView() {
               session?.accessToken,
               session?.refreshToken,
             );
+          }
+        }}
+      />
+
+      <AutoTrialStatusModal
+        state={trialState}
+        onClose={dismissAutoTrial}
+        onRetry={retryAutoTrial}
+        onActivatePaid={() => {
+          dismissAutoTrial();
+          const linguaProduct = products.find((p) =>
+            (p.slug || "").toLowerCase().includes("lingua"),
+          );
+          if (linguaProduct) {
+            setPurchaseFlowStep(1);
+            setSelectedProduct(linguaProduct);
+          } else {
+            toast.info("Selecciona CELAEST Lingua en el catálogo para activar tu licencia.");
           }
         }}
       />

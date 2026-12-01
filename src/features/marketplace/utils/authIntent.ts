@@ -63,3 +63,45 @@ export function clearAuthIntent(): void {
     /* ignore */
   }
 }
+
+const TRIAL_STORAGE_KEY = "celaest_pending_trial_launch";
+
+export interface TrialLaunchIntent {
+  productSlug: string;
+  couponCode?: string;
+}
+
+/** Persists a trial auto-launch intent across signup, OTP, and OAuth redirects. */
+export function setTrialLaunchIntent(intent: TrialLaunchIntent): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(TRIAL_STORAGE_KEY, JSON.stringify(intent));
+  } catch {
+    /* ignore storage quota or private mode errors */
+  }
+}
+
+/** Reads and clears the stored trial auto-launch intent. Returns null if absent or malformed. */
+export function consumeTrialLaunchIntent(): TrialLaunchIntent | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(TRIAL_STORAGE_KEY);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(TRIAL_STORAGE_KEY);
+    const parsed = JSON.parse(raw) as TrialLaunchIntent;
+    if (!parsed || typeof parsed.productSlug !== "string") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+/** Clears any pending trial auto-launch intent without consuming it. */
+export function clearTrialLaunchIntent(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(TRIAL_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}

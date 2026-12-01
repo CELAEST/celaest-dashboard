@@ -270,9 +270,12 @@ export const marketplaceApi = {
       coupon_code: string;
       trial_days: number;
       ai_requests_limit: number;
+      product_id?: string;
       product_slug: string;
       already_used: boolean;
       has_active_access: boolean;
+      is_active_trial?: boolean;
+      expires_at?: string | null;
       eligible: boolean;
     }>("/api/v1/org/marketplace/trial/welcome/status", {
       token,
