@@ -1,4 +1,5 @@
 import type { ResolvedPricingContext } from "@/features/billing/types";
+import { resolveProductPricing } from "@/features/billing/utils/resolveProductPricing";
 import {
   isDirectVideoUrl,
   youtubeMaxResThumbnail,
@@ -137,7 +138,7 @@ export function resolveCardPricingState({
   isSaas,
   labels,
 }: {
-  product: Pick<MarketplaceProduct, "base_price" | "currency">;
+  product: Pick<MarketplaceProduct, "base_price" | "currency"> & { id?: string };
   pricing: ResolvedPricingContext | null;
   formatPrice: (amount: number, forceCurrency?: string) => string;
   activeCoupon: ActiveCoupon | null;
@@ -145,29 +146,15 @@ export function resolveCardPricingState({
   labels: StudioPriceLabels;
 }): StudioPriceState {
   const currency = product.currency || "USD";
-  const isGeoPriced = Boolean(pricing && pricing.country_code && pricing.country_code !== "US");
-  const exchangeRate = pricing?.exchange_rate ?? 1;
-  const pppFactor = pricing?.ppp_factor ?? 1;
-  const isZeroDecimal = pricing?.currency?.is_zero_decimal ?? false;
-  const roundLocal = (v: number) =>
-    isZeroDecimal ? Math.round(v) : Math.round(v * 100) / 100;
-  const localBasePrice = isGeoPriced
-    ? roundLocal(product.base_price * pppFactor * exchangeRate)
-    : product.base_price;
+  const resolved = resolveProductPricing({
+    productId: product.id,
+    basePrice: product.base_price,
+    currency,
+    pricing,
+    coupon: activeCoupon,
+  });
 
-  let finalPrice = localBasePrice;
-  if (activeCoupon) {
-    if (activeCoupon.type === "percentage") {
-      finalPrice = isGeoPriced
-        ? roundLocal(localBasePrice * (1 - activeCoupon.value / 100))
-        : localBasePrice * (1 - activeCoupon.value / 100);
-    } else if (activeCoupon.type === "fixed_amount") {
-      const localDiscount = isGeoPriced
-        ? roundLocal(activeCoupon.value * pppFactor * exchangeRate)
-        : activeCoupon.value;
-      finalPrice = Math.max(0, localBasePrice - localDiscount);
-    }
-  }
+  const { isGeoPriced, localBasePrice, discountAmount, finalPrice } = resolved;
 
   const isFree = product.base_price === 0 || finalPrice <= 0;
   const hasDiscount = Boolean(activeCoupon && product.base_price > 0 && finalPrice < localBasePrice);
@@ -185,8 +172,8 @@ export function resolveCardPricingState({
       ? `-${activeCoupon.value}%`
       : `-${
           isGeoPriced
-            ? formatPrice(activeCoupon.value * exchangeRate)
-            : formatCompactAmount(activeCoupon.value, currency)
+            ? formatPrice(discountAmount)
+            : formatCompactAmount(discountAmount, currency)
         }`
     : undefined;
 

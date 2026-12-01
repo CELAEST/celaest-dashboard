@@ -289,6 +289,34 @@ describe("ProductCardCompact (Preset 04 · Studio 3D)", () => {
     expect(screen.getByText("COP 98,400")).toBeInTheDocument();
     expect(screen.getByText("/ mes")).toBeInTheDocument();
 
+    // Geo-pricing (CO COP) WITH regional backend override (25,000 COP instead of PPP*FX)
+    mockGeoPricingState.pricing = {
+      country_code: "CO",
+      country_name: "Colombia",
+      currency: { code: "COP", name: "Colombian Peso", symbol: "$", decimals: 0, symbol_pos: "before", is_zero_decimal: true },
+      ppp_factor: 0.35,
+      exchange_rate: 4150,
+      plans: [],
+      products: [
+        {
+          product_id: baseLinguaProduct.id,
+          product_name: baseLinguaProduct.name,
+          original_price: 7,
+          local_price: 25000,
+          currency_code: "COP",
+          is_override: true,
+        },
+      ],
+    };
+    rerender(
+      <ProductCardCompact
+        product={{ ...baseLinguaProduct, base_price: 7 }}
+        accessLevel="none"
+        onSelect={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("COP 25,000")).toBeInTheDocument();
+
     // Reset geo for perpetual non-SaaS owned state (disabled CTA, details remain active)
     mockGeoPricingState.pricing = null;
     const downloadProduct: MarketplaceProduct = {

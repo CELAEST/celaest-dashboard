@@ -10,6 +10,7 @@ import { formatCurrency } from "@/lib/utils";
 import { useMarketplaceCouponStore } from "../store";
 import { useTranslations } from "next-intl";
 import { useGeoPricing } from "@/features/billing/providers/GeoPricingProvider";
+import { resolveProductPricing } from "@/features/billing/utils/resolveProductPricing";
 
 interface ProductCardPremiumProps {
   product: MarketplaceProduct;
@@ -59,31 +60,14 @@ export const ProductCardPremium = React.memo(function ProductCardPremium({
     "https://images.unsplash.com/photo-1551288049-bebda4e38f71";
   const badge = undefined;
 
-  // Geo-pricing: resolve localized price for this product (PPP + exchange rate)
-  const isGeoPriced = !!(pricing && pricing.country_code && pricing.country_code !== "US");
-  const exchangeRate = pricing?.exchange_rate ?? 1;
-  const pppFactor = pricing?.ppp_factor ?? 1;
-  const isZeroDecimal = pricing?.currency?.is_zero_decimal ?? false;
-  const roundLocal = (v: number) =>
-    isZeroDecimal ? Math.round(v) : Math.round(v * 100) / 100;
-  const localBasePrice = isGeoPriced
-    ? roundLocal(base_price * pppFactor * exchangeRate)
-    : base_price;
-
-  // Fixed-amount coupons are denominated in USD; scale to local currency.
-  let finalPrice = localBasePrice;
-  if (activeCoupon) {
-    if (activeCoupon.type === "percentage") {
-      finalPrice = isGeoPriced
-        ? roundLocal(localBasePrice * (1 - activeCoupon.value / 100))
-        : localBasePrice * (1 - activeCoupon.value / 100);
-    } else if (activeCoupon.type === "fixed_amount") {
-      const localDiscount = isGeoPriced
-        ? roundLocal(activeCoupon.value * pppFactor * exchangeRate)
-        : activeCoupon.value;
-      finalPrice = Math.max(0, localBasePrice - localDiscount);
-    }
-  }
+  // Geo-pricing: resolve localized price (backend override or PPP fallback)
+  const { isGeoPriced, localBasePrice, finalPrice } = resolveProductPricing({
+    productId: product.id,
+    basePrice: base_price,
+    currency,
+    pricing,
+    coupon: activeCoupon,
+  });
 
   const localBasePriceStr = isGeoPriced ? formatPrice(localBasePrice) : formatCurrency(base_price, currency);
   const finalPriceStr = isGeoPriced ? formatPrice(finalPrice) : formatCurrency(finalPrice, currency);

@@ -20,6 +20,7 @@ import { useMarketplaceCouponStore } from "../../store";
 import { useCouponUsage } from "../../hooks/useCouponUsage";
 import { useTranslations } from "next-intl";
 import { useGeoPricing } from "@/features/billing/providers/GeoPricingProvider";
+import { resolveProductPricing } from "@/features/billing/utils/resolveProductPricing";
 import { useApiAuth } from "@/lib/use-api-auth";
 import { couponsService } from "@/features/coupons/services/coupons.service";
 
@@ -127,31 +128,14 @@ export const ProductModalSidebar: React.FC<ProductModalSidebarProps> = ({
     setCouponError(null);
   };
 
-  // Geo-pricing (PPP + exchange rate aligned with backend CalculateLocalPrice)
-  const isGeoPriced = !!(pricing && pricing.country_code && pricing.country_code !== "US");
-  const exchangeRate = pricing?.exchange_rate ?? 1;
-  const pppFactor = pricing?.ppp_factor ?? 1;
-  const isZeroDecimal = pricing?.currency?.is_zero_decimal ?? false;
-  const roundLocal = (v: number) =>
-    isZeroDecimal ? Math.round(v) : Math.round(v * 100) / 100;
-  const localBasePrice = isGeoPriced
-    ? roundLocal(product.base_price * pppFactor * exchangeRate)
-    : product.base_price;
-
-  // Fixed-amount coupons are denominated in USD; scale to local currency.
-  let finalPrice = localBasePrice;
-  if (activeCoupon) {
-    if (activeCoupon.type === "percentage") {
-      finalPrice = isGeoPriced
-        ? roundLocal(localBasePrice * (1 - activeCoupon.value / 100))
-        : localBasePrice * (1 - activeCoupon.value / 100);
-    } else if (activeCoupon.type === "fixed_amount") {
-      const localDiscount = isGeoPriced
-        ? roundLocal(activeCoupon.value * pppFactor * exchangeRate)
-        : activeCoupon.value;
-      finalPrice = Math.max(0, localBasePrice - localDiscount);
-    }
-  }
+  // Geo-pricing (backend regional overrides + PPP fallback aligned with checkout)
+  const { isGeoPriced, localBasePrice, finalPrice } = resolveProductPricing({
+    productId: product.id,
+    basePrice: product.base_price,
+    currency: product.currency,
+    pricing,
+    coupon: activeCoupon,
+  });
 
   const formattedOriginalPrice = isGeoPriced
     ? formatPrice(localBasePrice)

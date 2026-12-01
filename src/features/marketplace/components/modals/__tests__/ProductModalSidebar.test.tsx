@@ -6,6 +6,15 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ProductModalSidebar } from "../ProductModalSidebar";
 import { MarketplaceProduct } from "../../../types";
+import type { ResolvedPricingContext } from "@/features/billing/types";
+
+const mockGeoState: {
+  pricing: ResolvedPricingContext | null;
+  formatPrice: (price: number) => string;
+} = {
+  pricing: null,
+  formatPrice: (price: number) => `$${price} USD`,
+};
 
 // Mock ThemeContext
 vi.mock("@/features/shared/hooks/useTheme", () => ({
@@ -19,10 +28,7 @@ vi.mock("@/lib/use-api-auth", () => ({
 
 // Mock GeoPricingProvider hook
 vi.mock("@/features/billing/providers/GeoPricingProvider", () => ({
-  useGeoPricing: () => ({
-    pricing: null,
-    formatPrice: (price: number) => `$${price} USD`,
-  }),
+  useGeoPricing: () => mockGeoState,
 }));
 
 // Mock formatCurrency
@@ -187,6 +193,37 @@ describe("ProductModalSidebar", () => {
       render(<ProductModalSidebar product={productWithoutTags} />);
 
       expect(screen.queryByText("Categorías y Tags")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Regional Override Parity", () => {
+    it("displays exact backend regional override price (COP 25,000) in detail sidebar", () => {
+      mockGeoState.pricing = {
+        country_code: "CO",
+        country_name: "Colombia",
+        currency: { code: "COP", name: "Colombian Peso", symbol: "$", decimals: 0, symbol_pos: "before", is_zero_decimal: true },
+        ppp_factor: 0.35,
+        exchange_rate: 4150,
+        plans: [],
+        products: [
+          {
+            product_id: mockProduct.id,
+            product_name: mockProduct.name,
+            original_price: 7,
+            local_price: 25000,
+            currency_code: "COP",
+            is_override: true,
+          },
+        ],
+      };
+      mockGeoState.formatPrice = (amt: number) =>
+        `COP ${Math.round(amt).toLocaleString("en-US")}`;
+
+      render(<ProductModalSidebar product={{ ...mockProduct, base_price: 7 }} />);
+      expect(screen.getByText("COP 25,000")).toBeInTheDocument();
+
+      mockGeoState.pricing = null;
+      mockGeoState.formatPrice = (price: number) => `$${price} USD`;
     });
   });
 });

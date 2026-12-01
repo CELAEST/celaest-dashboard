@@ -15,6 +15,7 @@ import { ActivationStep } from "./purchase-steps/ActivationStep";
 import { useDashboardRouter } from "@/features/control-center/hooks/useDashboardRouter";
 import { useTranslations } from "next-intl";
 import { useGeoPricing } from "@/features/billing/providers/GeoPricingProvider";
+import { resolveProductPricing } from "@/features/billing/utils/resolveProductPricing";
 import { useSwipeDownToClose } from "@/features/shared/hooks/useSwipeDownToClose";
 
 interface PurchaseFlowProps {
@@ -80,39 +81,20 @@ export const PurchaseFlow: React.FC<PurchaseFlowProps> = ({
   } = useCouponUsage();
   const { pricing, formatPrice } = useGeoPricing();
 
-  // Geo-pricing (PPP + exchange rate aligned with backend CalculateLocalPrice)
-  const isGeoPriced = !!(pricing && pricing.country_code && pricing.country_code !== "US");
-  const basePrice = product?.base_price ?? 0;
-  const exchangeRate = pricing?.exchange_rate ?? 1;
-  const pppFactor = pricing?.ppp_factor ?? 1;
-  const isZeroDecimal = pricing?.currency?.is_zero_decimal ?? false;
-  const roundLocal = (v: number) =>
-    isZeroDecimal ? Math.round(v) : Math.round(v * 100) / 100;
-  const localBasePrice = isGeoPriced
-    ? roundLocal(basePrice * pppFactor * exchangeRate)
-    : basePrice;
-
-  // Fixed-amount coupons are denominated in USD; scale to local currency.
-  let finalPrice = localBasePrice;
-  let discountAmountValue = 0;
-  let discountPercentage = 0;
-
-  if (activeCoupon && product) {
-    if (activeCoupon.type === "percentage") {
-      discountPercentage = activeCoupon.value;
-      discountAmountValue = isGeoPriced
-        ? roundLocal(localBasePrice * (activeCoupon.value / 100))
-        : localBasePrice * (activeCoupon.value / 100);
-      finalPrice = localBasePrice - discountAmountValue;
-    } else if (activeCoupon.type === "fixed_amount") {
-      const localDiscount = isGeoPriced
-        ? roundLocal(activeCoupon.value * pppFactor * exchangeRate)
-        : activeCoupon.value;
-      discountAmountValue = localDiscount;
-      discountPercentage = localBasePrice > 0 ? Math.round((localDiscount / localBasePrice) * 100) : 0;
-      finalPrice = Math.max(0, localBasePrice - localDiscount);
-    }
-  }
+  // Geo-pricing (backend regional overrides + PPP fallback aligned with checkout)
+  const {
+    isGeoPriced,
+    localBasePrice,
+    discountAmount: discountAmountValue,
+    finalPrice,
+    discountPercentage,
+  } = resolveProductPricing({
+    productId: product?.id,
+    basePrice: product?.base_price ?? 0,
+    currency: product?.currency ?? "USD",
+    pricing,
+    coupon: activeCoupon,
+  });
 
   // Original price for strikethrough — shown in local currency when geo-priced
   const formattedOriginalPrice = product

@@ -65,6 +65,15 @@ export interface ResolvedPlanPricing {
   is_override: boolean;
 }
 
+export interface ResolvedProductPricing {
+  product_id: string;
+  product_name: string;
+  original_price: number;
+  local_price: number;
+  currency_code: string;
+  is_override: boolean;
+}
+
 export interface ResolvedPricingContext {
   country_code: string;
   country_name: string;
@@ -72,6 +81,7 @@ export interface ResolvedPricingContext {
   ppp_factor: number;
   exchange_rate: number;
   plans: ResolvedPlanPricing[];
+  products?: ResolvedProductPricing[];
 }
 
 // ------------------------------------
