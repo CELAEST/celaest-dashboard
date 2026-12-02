@@ -93,7 +93,6 @@ export function MarketplaceDashboardView() {
 
   const {
     trialState,
-    isLaunchingTrial,
     retry: retryAutoTrial,
     dismiss: dismissAutoTrial,
   } = useAutoTrialLaunch({
@@ -281,7 +280,7 @@ export function MarketplaceDashboardView() {
     <div
       className={`h-full flex flex-col overflow-hidden ${isDark ? "text-white" : "text-gray-900"}`}
     >
-      {isLaunchingTrial && (
+      {trialState.kind === "launching" && (
         <div
           role="status"
           aria-live="polite"
@@ -293,10 +292,10 @@ export function MarketplaceDashboardView() {
             aria-hidden="true"
           />
           <h2 className="text-lg sm:text-xl font-semibold text-white">
-            Activando tus 15 días gratis de CELAEST Lingua...
+            {trialState.message}
           </h2>
           <p className="mt-2 text-sm text-zinc-400 max-w-md">
-            Te estamos llevando directo a tu sesión de práctica en Lingua.
+            Un momento mientras preparamos tu acceso a Lingua.
           </p>
         </div>
       )}

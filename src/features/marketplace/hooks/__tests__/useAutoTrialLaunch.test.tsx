@@ -64,6 +64,39 @@ describe("useAutoTrialLaunch", () => {
     });
   });
 
+  it("shows neutral verification message before backend confirms eligibility", async () => {
+    mockSearchParams = new URLSearchParams(
+      "tab=marketplace&product=lingua&coupon=WELCOME&autolaunch=1",
+    );
+    let resolveStatus!: (val: typeof baseStatus) => void;
+    vi.spyOn(marketplaceService, "getWelcomeTrialStatus").mockReturnValue(
+      new Promise((resolve) => {
+        resolveStatus = resolve;
+      }),
+    );
+
+    const { result } = renderHook(() =>
+      useAutoTrialLaunch({
+        isAuthenticated: true,
+        accessToken: "jwt-pending-000",
+        orgId: "org-0",
+        isOrgsLoading: false,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.trialState).toEqual({
+        kind: "launching",
+        message: "Verificando tu acceso a CELAEST Lingua...",
+      });
+    });
+
+    resolveStatus({ ...baseStatus, already_used: true, has_active_access: false, eligible: false });
+    await waitFor(() => {
+      expect(result.current.trialState.kind).toBe("already_used");
+    });
+  });
+
   it("checks status first, claims WELCOME for eligible users, and redirects with trial_sync=1", async () => {
     mockSearchParams = new URLSearchParams(
       "tab=marketplace&product=lingua&coupon=WELCOME&autolaunch=1",

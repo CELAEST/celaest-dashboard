@@ -82,16 +82,12 @@ export function useAutoTrialLaunch({
     async (token: string, organizationId: string) => {
       setTrialState({
         kind: "launching",
-        message: "Verificando tu elegibilidad para los 15 días gratis...",
-      });
-      toast.loading("Verificando tu acceso a CELAEST Lingua...", {
-        id: "lingua-autolaunch",
+        message: "Verificando tu acceso a CELAEST Lingua...",
       });
 
       const redirectWithSync = (successMsg: string) => {
         const targetUrl = buildTrialLaunchTarget(token);
         router.replace("/?tab=marketplace");
-        toast.dismiss("lingua-autolaunch");
         toast.success(successMsg);
         if (targetUrl) {
           window.location.assign(targetUrl);
@@ -104,11 +100,19 @@ export function useAutoTrialLaunch({
         const status = await marketplaceService.getWelcomeTrialStatus(token, organizationId);
 
         if (status.has_active_access && !status.is_active_trial) {
+          setTrialState({
+            kind: "launching",
+            message: "Abriendo CELAEST Lingua...",
+          });
           redirectWithSync("Ya tienes acceso completo a CELAEST Lingua. Abriendo...");
           return;
         }
 
         if (status.has_active_access && status.is_active_trial) {
+          setTrialState({
+            kind: "launching",
+            message: "Abriendo CELAEST Lingua...",
+          });
           const days = computeRemainingDays(status.expires_at);
           const msg = days
             ? `Tu prueba de 15 días sigue activa (te quedan ${days} días). Abriendo CELAEST Lingua...`
@@ -122,15 +126,11 @@ export function useAutoTrialLaunch({
             kind: "launching",
             message: "Activando tus 15 días gratis en CELAEST Lingua...",
           });
-          toast.loading("Activando tus 15 días gratis en CELAEST Lingua...", {
-            id: "lingua-autolaunch",
-          });
           await marketplaceService.claimWelcomeTrial(token, organizationId);
           redirectWithSync("¡15 días gratis activados! Abriendo CELAEST Lingua con acceso completo...");
           return;
         }
 
-        toast.dismiss("lingua-autolaunch");
         router.replace("/?tab=marketplace");
         setTrialState({
           kind: "already_used",
@@ -138,7 +138,6 @@ export function useAutoTrialLaunch({
           freeLaunchUrl: buildTrialLaunchTarget(token),
         });
       } catch (err: unknown) {
-        toast.dismiss("lingua-autolaunch");
         const kind = classifyTrialError(err);
         if (kind === "already_used") {
           router.replace("/?tab=marketplace");
