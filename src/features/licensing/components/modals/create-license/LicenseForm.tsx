@@ -113,7 +113,7 @@ export const LicenseForm: React.FC<LicenseFormProps> = ({ form, loading: _loadin
                 </label>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value || ""}
                   disabled={plans.length === 0}
                 >
                   <FormControl>
@@ -123,7 +123,7 @@ export const LicenseForm: React.FC<LicenseFormProps> = ({ form, loading: _loadin
                       />
                     </SelectTrigger>
                   </FormControl>
-                  <SelectContent>
+                  <SelectContent className="z-[10050] bg-[#12121a] border-white/10 text-white">
                     {planOptions.map((opt) => (
                       <SelectItem key={opt.value} value={opt.value}>
                         {opt.label}
