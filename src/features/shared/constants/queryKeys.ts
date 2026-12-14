@@ -18,6 +18,8 @@ export const QUERY_KEYS = {
     tasks: (orgId: string, period: string) => ["analytics", "tasks", orgId, period] as const,
     activeUsers: (orgId: string) => ["analytics", "active-users", orgId] as const,
     usersActivity: (orgId: string, period: string) => ["analytics", "users-activity", orgId, period] as const,
+    visitorFunnel: (orgId: string, period: string, surface: string) => ["analytics", "visitor-funnel", orgId, period, surface] as const,
+    visitorHistory: (orgId: string, period: string, surface: string) => ["analytics", "visitor-history", orgId, period, surface] as const,
   },
   billing: {
     all: ["billing"] as const,

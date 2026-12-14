@@ -4,6 +4,7 @@ export const GOOGLE_TAG_ID =
   process.env.NEXT_PUBLIC_GOOGLE_TAG_ID || "GTM-5K4V332D";
 
 const UTM_COOKIE_NAME = "celaest_utm_attribution";
+const OWNER_OPTOUT_KEY = "celaest_ga_optout";
 const UTM_KEYS = [
   "utm_source",
   "utm_medium",
@@ -28,10 +29,68 @@ declare global {
 
 function getCookieDomain(): string {
   if (typeof window === "undefined") return "";
-  const host = window.location.hostname;
+  const host = window.location.hostname.toLowerCase();
   return host === "celaest.com" || host.endsWith(".celaest.com")
     ? "; domain=.celaest.com"
     : "";
+}
+
+function isProductionHost(): boolean {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname.toLowerCase();
+  return host === "celaest.com" || host.endsWith(".celaest.com");
+}
+
+function syncOwnerOptOutFromUrl(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const val = new URLSearchParams(window.location.search)
+      .get("owner_optout")
+      ?.trim()
+      .toLowerCase();
+    const domainAttr = getCookieDomain();
+    if (val === "1" || val === "true") {
+      try {
+        localStorage.setItem(OWNER_OPTOUT_KEY, "1");
+      } catch {
+        // Ignore storage errors
+      }
+      document.cookie = `${OWNER_OPTOUT_KEY}=1; path=/; max-age=31536000; SameSite=Lax${domainAttr}`;
+    } else if (val === "0" || val === "false") {
+      try {
+        localStorage.removeItem(OWNER_OPTOUT_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+      document.cookie = `${OWNER_OPTOUT_KEY}=; path=/; max-age=0; SameSite=Lax${domainAttr}`;
+    }
+  } catch {
+    // Ignore URL parse errors
+  }
+}
+
+function isTelemetryBlocked(): boolean {
+  if (typeof window === "undefined") return true;
+  if (!isProductionHost() || Boolean(navigator.webdriver)) return true;
+  try {
+    if (localStorage.getItem(OWNER_OPTOUT_KEY) === "1") return true;
+    if (localStorage.getItem("celaest_cookie_consent") === "essential") return true;
+  } catch {
+    // Fallback to cookie check
+  }
+  try {
+    return document.cookie
+      .split("; ")
+      .some((entry) => entry === `${OWNER_OPTOUT_KEY}=1`);
+  } catch {
+    return false;
+  }
+}
+
+function disableTelemetryGlobals(): void {
+  const w = window as unknown as Record<string, unknown>;
+  if (GA_MEASUREMENT_ID) w[`ga-disable-${GA_MEASUREMENT_ID}`] = true;
+  if (GOOGLE_TAG_ID) w[`ga-disable-${GOOGLE_TAG_ID}`] = true;
 }
 
 /**
@@ -97,16 +156,51 @@ export function getUtmAttribution(): UtmAttribution {
 /**
  * Initializes GA4 and Google Tag Manager once on the client.
  */
+function emitFirstPartyTelemetry(eventType: string, ctaName?: string): void {
+  if (typeof window === "undefined" || isTelemetryBlocked()) return;
+  const apiBase = (
+    process.env.NEXT_PUBLIC_CELAEST_API_URL || "https://celaest-back.onrender.com"
+  ).replace(/\/+$/, "");
+  const utm = getUtmAttribution();
+  const sid = sessionStorage.getItem("celaest_vt_sid") || `s_${Date.now().toString(36)}`;
+  const vid = localStorage.getItem("celaest_vt_vid") || sid;
+  try {
+    sessionStorage.setItem("celaest_vt_sid", sid);
+    localStorage.setItem("celaest_vt_vid", vid);
+  } catch {
+    // Ignore storage quota errors
+  }
+  const body = JSON.stringify({
+    session_id: sid,
+    visitor_id: vid,
+    surface: window.location.hostname || "dashboard.celaest.com",
+    path: window.location.pathname || "/",
+    utm_source: utm.utm_source,
+    utm_medium: utm.utm_medium,
+    utm_campaign: utm.utm_campaign,
+    device_type: window.innerWidth < 768 ? "mobile" : window.innerWidth < 1024 ? "tablet" : "desktop",
+    events: [{ event_type: eventType, path: window.location.pathname || "/", cta_name: ctaName }],
+  });
+  void fetch(`${apiBase}/api/v1/public/telemetry/ingest`, {
+    method: "POST",
+    body,
+    keepalive: true,
+    credentials: "omit",
+    headers: { "Content-Type": "text/plain;charset=UTF-8" },
+  }).catch(() => {});
+}
+
 export function initDashboardAnalytics(): void {
   if (typeof window === "undefined") return;
+  syncOwnerOptOutFromUrl();
+  if (isTelemetryBlocked()) {
+    disableTelemetryGlobals();
+    return;
+  }
   captureUtmAttribution();
+  emitFirstPartyTelemetry("page_view");
 
   if (analyticsInitialized) return;
-  try {
-    if (localStorage.getItem("celaest_cookie_consent") === "essential") return;
-  } catch {
-    // Proceed if storage access fails
-  }
   analyticsInitialized = true;
 
   window.dataLayer = window.dataLayer || [];
@@ -155,12 +249,7 @@ export function trackConversionEvent(
   eventName: string,
   params: AnalyticsEventParams = {},
 ): void {
-  if (typeof window === "undefined") return;
-  try {
-    if (localStorage.getItem("celaest_cookie_consent") === "essential") return;
-  } catch {
-    // Ignore storage errors
-  }
+  if (isTelemetryBlocked()) return;
 
   if (eventName === "purchase" && params.transaction_id) {
     const dedupeKey = `celaest_tx_tracked_${String(params.transaction_id)}`;
@@ -194,4 +283,5 @@ export function trackConversionEvent(
   }
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: eventName, ...payload });
+  emitFirstPartyTelemetry("cta_click", eventName);
 }

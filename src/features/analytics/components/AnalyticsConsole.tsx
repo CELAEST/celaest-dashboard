@@ -7,6 +7,7 @@ import { ROICard } from "@/features/roi/components/ROICard";
 import { SystemUptime } from "./console/SystemUptime";
 import { ResourceAllocation } from "./console/ResourceAllocation";
 import { EventLogs } from "./console/EventLogs";
+import { VisitorTelemetryPanel } from "./console/VisitorTelemetryPanel";
 import { useAnalytics } from "@/features/analytics/hooks/useAnalytics";
 import { useRole } from "@/features/auth/hooks/useAuthorization";
 import { PageBanner } from "@/components/layout/PageLayout";
@@ -21,7 +22,7 @@ export const AnalyticsConsole: React.FC = () => {
   const { isDark, stats, usage, eventLogs } = useAnalytics();
   const { isSuperAdmin } = useRole();
   const t = useTranslations("analytics");
-  const [activeTab, setActiveTab] = React.useState<"command" | "terminal">(
+  const [activeTab, setActiveTab] = React.useState<"command" | "visitors" | "terminal">(
     "command",
   );
 
@@ -50,6 +51,20 @@ export const AnalyticsConsole: React.FC = () => {
                   }`}
                 >
                   {t("command_center")}
+                </button>
+                <button
+                  onClick={() => setActiveTab("visitors")}
+                  className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
+                    activeTab === "visitors"
+                      ? isDark
+                        ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20"
+                        : "bg-white text-gray-900 shadow-sm"
+                      : isDark
+                        ? "text-gray-500 hover:text-gray-300"
+                        : "text-gray-500 hover:text-gray-700"
+                  }`}
+                >
+                  {t("visitor_telemetry")}
                 </button>
                 <button
                   onClick={() => setActiveTab("terminal")}
@@ -105,6 +120,17 @@ export const AnalyticsConsole: React.FC = () => {
                   <ResourceAllocation className="flex-1" isDark={isDark} usage={usage} />
                 </div>
               )}
+            </motion.div>
+          ) : activeTab === "visitors" ? (
+            <motion.div
+              key="visitors"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.2 }}
+              className="h-full w-full"
+            >
+              <VisitorTelemetryPanel isDark={isDark} />
             </motion.div>
           ) : (
             <motion.div

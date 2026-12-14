@@ -197,6 +197,39 @@ export const analyticsApi = {
       orgId
     });
   },
+
+  async getVisitorFunnel(
+    token: string,
+    orgId: string,
+    period = "week",
+    surface = "all",
+  ): Promise<VisitorFunnelSummary> {
+    return api.get<VisitorFunnelSummary>("/api/v1/org/analytics/visitors/funnel", {
+      params: { period, surface },
+      token,
+      orgId,
+    });
+  },
+
+  async getVisitorHistory(
+    token: string,
+    orgId: string,
+    period = "week",
+    surface = "all",
+    limit = 40,
+    offset = 0,
+  ): Promise<VisitorHistoryResponse> {
+    return api.get<VisitorHistoryResponse>("/api/v1/org/analytics/visitors/history", {
+      params: {
+        period,
+        surface,
+        limit: String(limit),
+        offset: String(offset),
+      },
+      token,
+      orgId,
+    });
+  },
 };
 
 export interface SystemEvent {
@@ -274,4 +307,81 @@ export interface AICostMetrics {
   cost_by_provider: Record<string, number>;
   cost_by_model: Record<string, number>;
   period: string;
+}
+
+export interface VisitorFunnelStep {
+  section_id: string;
+  section_order: number;
+  sessions_reached: number;
+  reach_pct: number;
+  stopped_here_count: number;
+  stopped_here_pct: number;
+  avg_dwell_seconds: number;
+}
+
+export interface VisitorTrafficSource {
+  source: string;
+  sessions: number;
+  cta_clicks: number;
+}
+
+export interface VisitorFunnelSummary {
+  period: string;
+  surface: string;
+  available_surfaces: string[];
+  total_sessions: number;
+  unique_visitors: number;
+  avg_dwell_seconds: number;
+  avg_scroll_pct: number;
+  cta_clicks: number;
+  cta_conversion_rate: number;
+  steps: VisitorFunnelStep[];
+  top_sources: VisitorTrafficSource[];
+}
+
+export interface VisitorSessionRecord {
+  session_id: string;
+  visitor_short: string;
+  surface: string;
+  landing_path: string;
+  current_path: string;
+  locale: string;
+  source: string;
+  utm_source: string;
+  utm_medium: string;
+  utm_campaign: string;
+  referrer: string;
+  device_type: string;
+  country_code: string;
+  furthest_section: string;
+  furthest_section_order: number;
+  sections_seen: string[];
+  max_scroll_pct: number;
+  dwell_seconds: number;
+  cta_clicked: boolean;
+  last_cta: string;
+  events_count: number;
+  first_seen_at: string;
+  last_seen_at: string;
+}
+
+export interface VisitorEventRecord {
+  id: number;
+  session_id: string;
+  surface: string;
+  event_type: string;
+  path: string;
+  section_id: string;
+  scroll_pct: number;
+  dwell_ms: number;
+  cta_name: string;
+  created_at: string;
+}
+
+export interface VisitorHistoryResponse {
+  sessions: VisitorSessionRecord[];
+  recent_events: VisitorEventRecord[];
+  total_sessions: number;
+  period: string;
+  surface: string;
 }
