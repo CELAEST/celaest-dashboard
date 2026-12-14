@@ -1329,7 +1329,10 @@
     "visitors_history_registrations": "Registros",
     "visitors_registered_badge": "Registrado",
     "visitors_no_registrations": "Aún no hay registros externos en este periodo.",
-    "visitors_country_unknown": "Sin país"
+    "visitors_country_unknown": "Sin país",
+    "visitors_owner_excluded": "Tu navegador excluido",
+    "visitors_clear_sessions": "Limpiar sesiones",
+    "visitors_clear_confirm": "¿Borrar las sesiones de prueba registradas para empezar en 0?"
   },
   "users": {
     "user_management": "Gestión de Usuarios",

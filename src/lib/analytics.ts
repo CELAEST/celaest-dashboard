@@ -69,6 +69,49 @@ function syncOwnerOptOutFromUrl(): void {
   }
 }
 
+/**
+ * Explicitly sets or clears the cross-subdomain owner opt-out flag across localStorage and .celaest.com.
+ */
+export function setOwnerOptOut(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  const domainAttr = getCookieDomain();
+  if (enabled) {
+    try {
+      localStorage.setItem(OWNER_OPTOUT_KEY, "1");
+    } catch {
+      // Ignore storage errors
+    }
+    document.cookie = `${OWNER_OPTOUT_KEY}=1; path=/; max-age=31536000; SameSite=Lax${domainAttr}`;
+    disableTelemetryGlobals();
+    return;
+  }
+  try {
+    localStorage.removeItem(OWNER_OPTOUT_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  document.cookie = `${OWNER_OPTOUT_KEY}=; path=/; max-age=0; SameSite=Lax${domainAttr}`;
+}
+
+/**
+ * Returns true if the current browser is marked as owner/internal traffic.
+ */
+export function isOwnerOptedOut(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    if (localStorage.getItem(OWNER_OPTOUT_KEY) === "1") return true;
+  } catch {
+    // Fallback to cookie check
+  }
+  try {
+    return document.cookie
+      .split("; ")
+      .some((entry) => entry === `${OWNER_OPTOUT_KEY}=1`);
+  } catch {
+    return false;
+  }
+}
+
 function isTelemetryBlocked(): boolean {
   if (typeof window === "undefined") return true;
   if (!isProductionHost() || Boolean(navigator.webdriver)) return true;

@@ -1329,7 +1329,10 @@
     "visitors_history_registrations": "Sign-Ups",
     "visitors_registered_badge": "Signed Up",
     "visitors_no_registrations": "No external sign-ups recorded for this period yet.",
-    "visitors_country_unknown": "Unknown"
+    "visitors_country_unknown": "Unknown",
+    "visitors_owner_excluded": "Your browser excluded",
+    "visitors_clear_sessions": "Clear sessions",
+    "visitors_clear_confirm": "Delete recorded test sessions to reset tracking to 0?"
   },
   "users": {
     "user_management": "User Management",

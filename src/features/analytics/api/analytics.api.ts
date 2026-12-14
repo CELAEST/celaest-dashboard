@@ -230,6 +230,16 @@ export const analyticsApi = {
       orgId,
     });
   },
+
+  async clearVisitorSessions(
+    token: string,
+    orgId: string,
+  ): Promise<{ deleted_sessions: number }> {
+    return api.delete<{ deleted_sessions: number }>(
+      "/api/v1/org/analytics/visitors/sessions",
+      { token, orgId },
+    );
+  },
 };
 
 export interface SystemEvent {
@@ -370,6 +380,7 @@ export interface VisitorFunnelSummary {
   cta_clicks: number;
   cta_conversion_rate: number;
   registrations: number;
+  session_registrations: number;
   registration_rate: number;
   steps: VisitorFunnelStep[];
   top_sources: VisitorTrafficSource[];

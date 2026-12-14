@@ -123,9 +123,9 @@ export default async function RootLayout({
         <QueryProvider>
           <NextIntlClientProvider messages={messages}>
             <ThemeSync />
-            <DashboardAnalyticsBootstrap />
           <ErrorBoundary>
             <AuthProvider>
+              <DashboardAnalyticsBootstrap />
               <GeoPricingProvider>
                 <OrgSync />
                 <RealtimeDashboardSync />
