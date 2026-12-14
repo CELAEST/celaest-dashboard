@@ -1322,7 +1322,14 @@
     "visitors_stopped_at": "Detenido en",
     "visitors_no_section": "Inicio",
     "visitors_no_data": "Aún no hay sesiones externas registradas en este rango.",
-    "visitors_loading": "Cargando telemetría de usuarios reales..."
+    "visitors_loading": "Cargando telemetría de usuarios reales...",
+    "visitors_kpi_registrations": "Registros",
+    "visitors_countries_title": "Países reales",
+    "visitors_surfaces_title": "Plataformas usadas",
+    "visitors_history_registrations": "Registros",
+    "visitors_registered_badge": "Registrado",
+    "visitors_no_registrations": "Aún no hay registros externos en este periodo.",
+    "visitors_country_unknown": "Sin país"
   },
   "users": {
     "user_management": "Gestión de Usuarios",

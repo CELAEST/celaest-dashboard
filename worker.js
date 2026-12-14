@@ -169,9 +169,42 @@ function withSecurityHeaders(response, { noindex = false } = {}) {
   });
 }
 
+async function forwardTelemetryToBackend(request, url) {
+  const forwardHeaders = new Headers({
+    "Content-Type": "text/plain;charset=UTF-8",
+    "User-Agent": request.headers.get("User-Agent") || "",
+    Origin: url.origin,
+  });
+  const country = request.cf?.country || request.headers.get("CF-IPCountry") || "";
+  const city = request.cf?.city || "";
+  const ip = request.headers.get("CF-Connecting-IP") || "";
+  const cookie = request.headers.get("Cookie") || "";
+  const optOut = request.headers.get("X-Owner-Optout") || "";
+  if (country) forwardHeaders.set("CF-IPCountry", country);
+  if (city) forwardHeaders.set("X-Visitor-City", city);
+  if (ip) forwardHeaders.set("X-Forwarded-For", ip);
+  if (cookie) forwardHeaders.set("Cookie", cookie);
+  if (optOut) forwardHeaders.set("X-Owner-Optout", optOut);
+  try {
+    const bodyText = await request.text();
+    await fetch("https://celaest-back.onrender.com/api/v1/public/telemetry/ingest", {
+      method: "POST",
+      headers: forwardHeaders,
+      body: bodyText,
+    });
+  } catch {
+    // Best-effort edge forward
+  }
+  return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+}
+
 const worker = {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/telemetry/ingest" && request.method === "POST") {
+      return forwardTelemetryToBackend(request, url);
+    }
     const decodedPath = (() => {
       try {
         return decodeURIComponent(url.pathname);

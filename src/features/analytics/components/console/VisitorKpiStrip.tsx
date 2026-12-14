@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Users, Pulse, Clock, ArrowsDownUp, CursorClick } from "@phosphor-icons/react";
+import { Users, Pulse, Clock, ArrowsDownUp, CursorClick, UserPlus } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import type { VisitorFunnelSummary } from "@/features/analytics/api/analytics.api";
 
@@ -18,30 +18,20 @@ export const VisitorKpiStrip = React.memo(({ isDark, funnel }: VisitorKpiStripPr
     { key: "dwell", label: t("visitors_kpi_dwell"), value: `${Math.round(funnel?.avg_dwell_seconds ?? 0)}s`, icon: Clock, accent: "text-indigo-400" },
     { key: "scroll", label: t("visitors_kpi_scroll"), value: `${Math.round(funnel?.avg_scroll_pct ?? 0)}%`, icon: ArrowsDownUp, accent: "text-amber-400" },
     { key: "cta", label: t("visitors_kpi_cta"), value: `${funnel?.cta_clicks ?? 0} (${(funnel?.cta_conversion_rate ?? 0).toFixed(1)}%)`, icon: CursorClick, accent: "text-fuchsia-400" },
+    { key: "regs", label: t("visitors_kpi_registrations"), value: `${funnel?.registrations ?? 0} (${(funnel?.registration_rate ?? 0).toFixed(1)}%)`, icon: UserPlus, accent: "text-teal-400" },
   ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 shrink-0">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 shrink-0">
       {cards.map((card) => {
         const Icon = card.icon;
         return (
-          <div
-            key={card.key}
-            className={`rounded-xl px-3.5 py-2.5 border transition-colors ${
-              isDark
-                ? "bg-white/[0.03] border-white/10"
-                : "bg-white border-gray-200 shadow-sm"
-            }`}
-          >
+          <div key={card.key} className={`rounded-xl px-3 py-2.5 border ${isDark ? "bg-white/[0.03] border-white/10" : "bg-white border-gray-200 shadow-sm"}`}>
             <div className="flex items-center justify-between gap-2">
-              <span className={`text-[10px] font-bold uppercase tracking-wider truncate ${isDark ? "text-gray-400" : "text-gray-500"}`}>
-                {card.label}
-              </span>
+              <span className={`text-[10px] font-bold uppercase tracking-wider truncate ${isDark ? "text-gray-400" : "text-gray-500"}`}>{card.label}</span>
               <Icon className={`w-3.5 h-3.5 shrink-0 ${card.accent}`} />
             </div>
-            <p className={`mt-1 text-lg font-black tracking-tight truncate ${isDark ? "text-white" : "text-gray-900"}`}>
-              {card.value}
-            </p>
+            <p className={`mt-1 text-base font-black tracking-tight truncate ${isDark ? "text-white" : "text-gray-900"}`}>{card.value}</p>
           </div>
         );
       })}

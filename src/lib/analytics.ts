@@ -156,12 +156,17 @@ export function getUtmAttribution(): UtmAttribution {
 /**
  * Initializes GA4 and Google Tag Manager once on the client.
  */
-function emitFirstPartyTelemetry(eventType: string, ctaName?: string): void {
+function emitFirstPartyTelemetry(
+  eventType: string,
+  ctaName?: string,
+  options?: { registered?: boolean; userEmail?: string; path?: string },
+): void {
   if (typeof window === "undefined" || isTelemetryBlocked()) return;
-  const apiBase = (
-    process.env.NEXT_PUBLIC_CELAEST_API_URL || "https://celaest-back.onrender.com"
-  ).replace(/\/+$/, "");
+  const endpoint = isProductionHost()
+    ? "/api/telemetry/ingest"
+    : `${(process.env.NEXT_PUBLIC_CELAEST_API_URL || "https://celaest-back.onrender.com").replace(/\/+$/, "")}/api/v1/public/telemetry/ingest`;
   const utm = getUtmAttribution();
+  const path = options?.path || window.location.pathname || "/";
   const sid = sessionStorage.getItem("celaest_vt_sid") || `s_${Date.now().toString(36)}`;
   const vid = localStorage.getItem("celaest_vt_vid") || sid;
   try {
@@ -174,20 +179,27 @@ function emitFirstPartyTelemetry(eventType: string, ctaName?: string): void {
     session_id: sid,
     visitor_id: vid,
     surface: window.location.hostname || "dashboard.celaest.com",
-    path: window.location.pathname || "/",
+    path,
     utm_source: utm.utm_source,
     utm_medium: utm.utm_medium,
     utm_campaign: utm.utm_campaign,
     device_type: window.innerWidth < 768 ? "mobile" : window.innerWidth < 1024 ? "tablet" : "desktop",
-    events: [{ event_type: eventType, path: window.location.pathname || "/", cta_name: ctaName }],
+    registered: Boolean(options?.registered),
+    user_email: options?.userEmail,
+    events: [{ event_type: eventType, path, cta_name: ctaName }],
   });
-  void fetch(`${apiBase}/api/v1/public/telemetry/ingest`, {
+  void fetch(endpoint, {
     method: "POST",
     body,
     keepalive: true,
     credentials: "omit",
     headers: { "Content-Type": "text/plain;charset=UTF-8" },
   }).catch(() => {});
+}
+
+export function trackDashboardRouteView(pathname: string): void {
+  if (!pathname) return;
+  emitFirstPartyTelemetry("page_view", undefined, { path: pathname });
 }
 
 export function initDashboardAnalytics(): void {
@@ -283,5 +295,10 @@ export function trackConversionEvent(
   }
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: eventName, ...payload });
-  emitFirstPartyTelemetry("cta_click", eventName);
+  const emailVal = typeof params.email === "string" ? params.email : typeof params.user_email === "string" ? params.user_email : undefined;
+  emitFirstPartyTelemetry(
+    eventName === "sign_up" ? "sign_up" : "cta_click",
+    eventName,
+    { registered: eventName === "sign_up", userEmail: emailVal },
+  );
 }

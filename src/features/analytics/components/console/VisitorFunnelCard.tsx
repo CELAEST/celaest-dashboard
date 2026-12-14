@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
-import { Funnel, GlobeHemisphereWest } from "@phosphor-icons/react";
+import { Funnel } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import type { VisitorFunnelSummary } from "@/features/analytics/api/analytics.api";
+import { VisitorBreakdownChips } from "./VisitorBreakdownChips";
 
 interface VisitorFunnelCardProps {
   isDark: boolean;
@@ -13,7 +14,6 @@ interface VisitorFunnelCardProps {
 export const VisitorFunnelCard = React.memo(({ isDark, funnel }: VisitorFunnelCardProps) => {
   const t = useTranslations("analytics");
   const steps = funnel?.steps ?? [];
-  const sources = funnel?.top_sources ?? [];
 
   return (
     <div className={`h-full min-h-0 flex flex-col rounded-xl border overflow-hidden ${isDark ? "bg-white/[0.03] border-white/10" : "bg-white border-gray-200 shadow-sm"}`}>
@@ -53,21 +53,7 @@ export const VisitorFunnelCard = React.memo(({ isDark, funnel }: VisitorFunnelCa
           ))
         )}
 
-        {sources.length > 0 && (
-          <div className={`pt-3 border-t ${isDark ? "border-white/10" : "border-gray-100"}`}>
-            <div className="flex items-center gap-1.5 mb-2">
-              <GlobeHemisphereWest className="w-3.5 h-3.5 text-emerald-400" />
-              <span className={`text-[10px] font-black uppercase tracking-wider ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("visitors_sources_title")}</span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {sources.map((src) => (
-                <span key={src.source} className={`px-2 py-1 rounded-lg text-[10px] font-mono border ${isDark ? "bg-white/5 border-white/10 text-gray-300" : "bg-gray-50 border-gray-200 text-gray-700"}`}>
-                  {src.source} · {src.sessions}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
+        <VisitorBreakdownChips isDark={isDark} funnel={funnel} />
       </div>
     </div>
   );

@@ -1322,7 +1322,14 @@
     "visitors_stopped_at": "Stopped at",
     "visitors_no_section": "Top",
     "visitors_no_data": "No external user sessions recorded for this period yet.",
-    "visitors_loading": "Loading real-user telemetry..."
+    "visitors_loading": "Loading real-user telemetry...",
+    "visitors_kpi_registrations": "Sign-Ups",
+    "visitors_countries_title": "Real Countries",
+    "visitors_surfaces_title": "Platforms Used",
+    "visitors_history_registrations": "Sign-Ups",
+    "visitors_registered_badge": "Signed Up",
+    "visitors_no_registrations": "No external sign-ups recorded for this period yet.",
+    "visitors_country_unknown": "Unknown"
   },
   "users": {
     "user_management": "User Management",

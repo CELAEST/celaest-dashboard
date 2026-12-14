@@ -325,6 +325,40 @@ export interface VisitorTrafficSource {
   cta_clicks: number;
 }
 
+export interface VisitorCountryStat {
+  country_code: string;
+  sessions: number;
+  unique_visitors: number;
+  registrations: number;
+  pct: number;
+}
+
+export interface VisitorSurfaceStat {
+  surface: string;
+  sessions: number;
+  unique_visitors: number;
+  registrations: number;
+}
+
+export interface VisitorPageStat {
+  surface: string;
+  path: string;
+  sessions: number;
+  avg_dwell_seconds: number;
+}
+
+export interface RecentRegistrationRecord {
+  id: string;
+  email: string;
+  display_name: string;
+  role: string;
+  created_at: string;
+  country_code: string;
+  city: string;
+  source: string;
+  surface: string;
+}
+
 export interface VisitorFunnelSummary {
   period: string;
   surface: string;
@@ -335,8 +369,13 @@ export interface VisitorFunnelSummary {
   avg_scroll_pct: number;
   cta_clicks: number;
   cta_conversion_rate: number;
+  registrations: number;
+  registration_rate: number;
   steps: VisitorFunnelStep[];
   top_sources: VisitorTrafficSource[];
+  top_countries: VisitorCountryStat[];
+  surface_breakdown: VisitorSurfaceStat[];
+  top_pages: VisitorPageStat[];
 }
 
 export interface VisitorSessionRecord {
@@ -353,13 +392,17 @@ export interface VisitorSessionRecord {
   referrer: string;
   device_type: string;
   country_code: string;
+  city: string;
   furthest_section: string;
   furthest_section_order: number;
   sections_seen: string[];
+  pages_visited: string[];
   max_scroll_pct: number;
   dwell_seconds: number;
   cta_clicked: boolean;
   last_cta: string;
+  registered: boolean;
+  user_email: string;
   events_count: number;
   first_seen_at: string;
   last_seen_at: string;
@@ -381,6 +424,7 @@ export interface VisitorEventRecord {
 export interface VisitorHistoryResponse {
   sessions: VisitorSessionRecord[];
   recent_events: VisitorEventRecord[];
+  recent_registrations: RecentRegistrationRecord[];
   total_sessions: number;
   period: string;
   surface: string;

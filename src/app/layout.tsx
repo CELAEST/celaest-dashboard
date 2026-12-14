@@ -7,6 +7,7 @@ import { NotificationProvider } from "@/features/shared/contexts/NotificationCon
 import { GeoPricingProvider } from "@/features/billing/providers/GeoPricingProvider";
 import { Toaster } from "sonner";
 import { ThemeSync } from "@/features/shared/components/ThemeSync";
+import { DashboardAnalyticsBootstrap } from "@/components/providers/DashboardAnalyticsBootstrap";
 import { OrgSync } from "@/features/shared/components/OrgSync";
 import { RealtimeDashboardSync } from "@/features/shared/components/RealtimeDashboardSync";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
@@ -122,6 +123,7 @@ export default async function RootLayout({
         <QueryProvider>
           <NextIntlClientProvider messages={messages}>
             <ThemeSync />
+            <DashboardAnalyticsBootstrap />
           <ErrorBoundary>
             <AuthProvider>
               <GeoPricingProvider>
