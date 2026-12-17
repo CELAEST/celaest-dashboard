@@ -214,17 +214,19 @@ export const analyticsApi = {
   async getVisitorHistory(
     token: string,
     orgId: string,
-    period = "week",
+    period = "all",
     surface = "all",
-    limit = 40,
-    offset = 0,
+    limit = 50,
+    kind: VisitorHistoryKind = "sessions",
+    cursor?: string,
   ): Promise<VisitorHistoryResponse> {
     return api.get<VisitorHistoryResponse>("/api/v1/org/analytics/visitors/history", {
       params: {
         period,
         surface,
         limit: String(limit),
-        offset: String(offset),
+        kind,
+        ...(cursor ? { cursor } : {}),
       },
       token,
       orgId,
@@ -423,7 +425,10 @@ export interface VisitorEventRecord {
   created_at: string;
 }
 
+export type VisitorHistoryKind = "sessions" | "registrations" | "events";
+
 export interface VisitorHistoryResponse {
+  next_cursor?: string;
   sessions: VisitorSessionRecord[];
   recent_events: VisitorEventRecord[];
   recent_registrations: RecentRegistrationRecord[];

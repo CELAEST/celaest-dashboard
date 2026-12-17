@@ -79,7 +79,7 @@ export function useAutoTrialLaunch({
   const [trialState, setTrialState] = useState<AutoTrialState>({ kind: "idle" });
 
   const executeTrialFlow = useCallback(
-    async (token: string, organizationId: string) => {
+    async (token: string, organizationId?: string | null) => {
       setTrialState({
         kind: "launching",
         message: "Verificando tu acceso a CELAEST Lingua...",
@@ -121,7 +121,7 @@ export function useAutoTrialLaunch({
           return;
         }
 
-        if (status.eligible) {
+        if (status.eligible === true && status.already_used === false && status.has_active_access === false) {
           setTrialState({
             kind: "launching",
             message: "Activando tus 15 días gratis en CELAEST Lingua...",
@@ -169,7 +169,7 @@ export function useAutoTrialLaunch({
 
   useEffect(() => {
     if (hasRunRef.current) return;
-    if (!isAuthenticated || !accessToken || isOrgsLoading || !orgId) return;
+    if (!isAuthenticated || !accessToken || isOrgsLoading) return;
 
     const paramProduct = searchParams.get("product")?.toLowerCase();
     const paramCoupon = searchParams.get("coupon")?.toUpperCase();
@@ -177,7 +177,7 @@ export function useAutoTrialLaunch({
     const isUrlTrigger =
       paramProduct === "lingua" &&
       (paramAutoLaunch === "1" || paramCoupon === "WELCOME");
-    const storedIntent = isUrlTrigger ? null : consumeTrialLaunchIntent();
+    const storedIntent = consumeTrialLaunchIntent();
     const isStoredTrigger = storedIntent?.productSlug?.toLowerCase() === "lingua";
 
     if (!isUrlTrigger && !isStoredTrigger) return;
@@ -192,7 +192,7 @@ export function useAutoTrialLaunch({
   }, [router]);
 
   const retry = useCallback(() => {
-    if (accessToken && orgId) {
+    if (accessToken) {
       void executeTrialFlow(accessToken, orgId);
     }
   }, [accessToken, orgId, executeTrialFlow]);

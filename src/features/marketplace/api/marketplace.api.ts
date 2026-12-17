@@ -277,7 +277,7 @@ export const marketplaceApi = {
       is_active_trial?: boolean;
       expires_at?: string | null;
       eligible: boolean;
-    }>("/api/v1/org/marketplace/trial/welcome/status", {
+    }>(orgId ? "/api/v1/org/marketplace/trial/welcome/status" : "/api/v1/user/marketplace/trial/welcome/status", {
       token,
       ...(orgId ? { orgId } : {}),
     });
@@ -301,7 +301,7 @@ export const marketplaceApi = {
       has_access: boolean;
       already_active?: boolean;
     }>(
-      "/api/v1/org/marketplace/trial/welcome",
+      orgId ? "/api/v1/org/marketplace/trial/welcome" : "/api/v1/user/marketplace/trial/welcome",
       {},
       {
         token,

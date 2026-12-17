@@ -194,6 +194,25 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
     expect(useMarketplaceCouponStore.getState().activeCoupon).toBeNull();
   });
 
+  it("rechecks eligibility if another device claimed after the banner rendered", async () => {
+    mockGetPreferences.mockResolvedValueOnce({});
+    render(<MarketplaceInternalHero />);
+    const cta = await screen.findByRole("button", { name: /Probar 15 días gratis/i });
+    mockGetWelcomeTrialStatus.mockResolvedValueOnce({already_used:true, eligible:false, has_active_access:false});
+    fireEvent.click(cta);
+    await waitFor(() => expect(mockGetWelcomeTrialStatus).toHaveBeenCalledTimes(2));
+    expect(mockClaimWelcomeTrial).not.toHaveBeenCalled();
+  });
+
+  it("does not hide a different account's trial based on a previous browser flag", async () => {
+    localStorage.setItem("celaest_coupon_used", "true");
+    localStorage.setItem("celaest_coupon_used:other-user", "true");
+    mockGetPreferences.mockResolvedValueOnce({});
+    render(<MarketplaceInternalHero />);
+    expect(await screen.findByRole("button", {name:/Probar 15 días gratis/i})).toBeTruthy();
+    expect(mockGetWelcomeTrialStatus).toHaveBeenCalled();
+  });
+
   it("claims the 15-day WELCOME trial in 1 click, invokes onTrialClaimed, and hides the banner", async () => {
     mockGetPreferences.mockResolvedValueOnce({
       preferences: { raw: JSON.stringify({ marketplace_coupon_used: false }) },

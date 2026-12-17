@@ -25,10 +25,7 @@ function readCouponUsedFromStorage(userId?: string | null): boolean {
   if (typeof window === "undefined") return false;
   try {
     const scopedKey = getScopedStorageKey(userId);
-    if (scopedKey && localStorage.getItem(scopedKey) === "true") {
-      return true;
-    }
-    return localStorage.getItem(STORAGE_KEY) === "true";
+    return !!scopedKey && localStorage.getItem(scopedKey) === "true";
   } catch {
     return false;
   }
@@ -70,11 +67,11 @@ export function useCouponUsage() {
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const { activeCoupon, clearCoupon } = useMarketplaceCouponStore();
 
-  const [isUsed, setIsUsed] = useState<boolean>(() => readCouponUsedFromStorage(userId));
+  const [usedBy, setUsedBy] = useState<string | null>(null);
   const [checkedIdentity, setCheckedIdentity] = useState<string | null>(null);
 
   const storageUsedNow = readCouponUsedFromStorage(userId);
-  const effectiveIsUsed = isUsed || storageUsedNow;
+  const effectiveIsUsed = (usedBy !== null && usedBy === userId) || storageUsedNow;
   const activeIdentity = token ? `${userId ?? "anon"}` : null;
   const isChecking =
     !effectiveIsUsed && (!token || checkedIdentity !== activeIdentity);
@@ -115,7 +112,7 @@ export function useCouponUsage() {
           trialStatus?.already_used === true || trialStatus?.has_active_access === true;
 
         if (prefsUsed || backendUnavailableOrUsed) {
-          setIsUsed(true);
+          setUsedBy(userId ?? null);
           writeCouponUsedToStorage(userId);
           const activeCode =
             useMarketplaceCouponStore.getState().activeCoupon?.code;
@@ -138,7 +135,7 @@ export function useCouponUsage() {
   // Listen to custom event & storage event for cross-tab sync
   useEffect(() => {
     const handleSync = () => {
-      setIsUsed(readCouponUsedFromStorage(userId));
+      setUsedBy(readCouponUsedFromStorage(userId) ? userId : null);
     };
 
     window.addEventListener(EVENT_NAME, handleSync);
@@ -151,7 +148,7 @@ export function useCouponUsage() {
 
   const markCouponAsUsed = useCallback(() => {
     writeCouponUsedToStorage(userId);
-    setIsUsed(true);
+    setUsedBy(userId ?? null);
     clearCoupon();
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event(EVENT_NAME));
@@ -170,7 +167,7 @@ export function useCouponUsage() {
 
   const resetCouponUsage = useCallback(() => {
     removeCouponUsedFromStorage(userId);
-    setIsUsed(false);
+    setUsedBy(null);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event(EVENT_NAME));
     }

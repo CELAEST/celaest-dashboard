@@ -58,6 +58,17 @@ export const MarketplaceInternalHero: React.FC<MarketplaceInternalHeroProps> = (
 
     setClaiming(true);
     try {
+      const status = await marketplaceService.getWelcomeTrialStatus(token, orgId);
+      if (status.has_active_access || status.already_used) {
+        markCouponAsUsed();
+        if (status.has_active_access) onTrialClaimed?.();
+        else toast.info("Esta cuenta ya utilizó los 15 días gratuitos de Lingua.");
+        return;
+      }
+      if (status.eligible !== true || status.already_used !== false || status.has_active_access !== false) {
+        toast.error("No pudimos confirmar si puedes usar la prueba. Vuelve a verificar.");
+        return;
+      }
       await marketplaceService.claimWelcomeTrial(token, orgId);
       setCopied(true);
       markCouponAsUsed();

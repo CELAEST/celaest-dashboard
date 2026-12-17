@@ -1,5 +1,6 @@
 "use client";
 
+import type { VisitorHistoryKind } from "../../api/analytics.api";
 import React from "react";
 import { ArrowsClockwise, ShieldCheck } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
@@ -13,7 +14,9 @@ export const VisitorTelemetryPanel = React.memo(({ isDark }: { isDark: boolean }
   const t = useTranslations("analytics");
   const [period, setPeriod] = React.useState<"day" | "week" | "month">("week");
   const [surface, setSurface] = React.useState("all");
-  const { funnel, history, isLoading, isFetching, refresh } = useVisitorTelemetry(period, surface);
+  const [historyPeriod, setHistoryPeriod] = React.useState("all");
+  const [view, setView] = React.useState<VisitorHistoryKind>("sessions");
+  const { funnel, history, retryHistory, historyLoading, loadOlder, loadingOlder, isLoading, isFetching, refresh } = useVisitorTelemetry(period, surface, true, historyPeriod, view);
 
   React.useEffect(() => { setOwnerOptOut(true); }, []);
 
@@ -55,14 +58,17 @@ export const VisitorTelemetryPanel = React.memo(({ isDark }: { isDark: boolean }
       <VisitorKpiStrip isDark={isDark} funnel={funnel} />
 
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {isLoading && !funnel ? (
-          <div className={`lg:col-span-12 flex items-center justify-center text-xs font-mono ${isDark ? "text-gray-400" : "text-gray-500"}`}>{t("visitors_loading")}</div>
-        ) : (
-          <>
-            <div className="lg:col-span-5 h-full min-h-0"><VisitorFunnelCard isDark={isDark} funnel={funnel} /></div>
-            <div className="lg:col-span-7 h-full min-h-0"><VisitorHistoryTerminal isDark={isDark} history={history} /></div>
-          </>
-        )}
+        <div className="lg:col-span-5 h-full min-h-0">
+          {isLoading && !funnel ? (
+            <div className="text-xs font-mono text-gray-500">{t("visitors_loading")}</div>
+          ) : <VisitorFunnelCard isDark={isDark} funnel={funnel} />}
+        </div>
+        <div className="lg:col-span-7 h-full min-h-0">
+          <VisitorHistoryTerminal isDark={isDark} history={history} view={view} setView={setView}
+            retryHistory={retryHistory} historyLoading={historyLoading}
+            loadOlder={loadOlder} loadingOlder={loadingOlder}
+            period={historyPeriod} setPeriod={setHistoryPeriod} />
+        </div>
       </div>
     </div>
   );

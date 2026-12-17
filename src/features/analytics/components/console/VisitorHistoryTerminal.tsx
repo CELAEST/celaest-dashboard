@@ -3,17 +3,32 @@
 import React from "react";
 import { Terminal } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
-import type { VisitorHistoryResponse } from "@/features/analytics/api/analytics.api";
+import type { VisitorHistoryKind, VisitorHistoryResponse } from "@/features/analytics/api/analytics.api";
 
 const formatClock = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const formatShortDate = (iso: string) =>
   new Date(iso).toLocaleDateString([], { month: "2-digit", day: "2-digit" });
 
-export const VisitorHistoryTerminal = React.memo(({ isDark, history }: { isDark: boolean; history: VisitorHistoryResponse | null }) => {
+interface HistoryProps {
+  isDark: boolean;
+  history: VisitorHistoryResponse | null;
+  retryHistory?: () => void;
+  historyLoading: boolean;
+  loadOlder?: () => void;
+  loadingOlder: boolean;
+  view: VisitorHistoryKind;
+  setView: (view: VisitorHistoryKind) => void;
+  period: string;
+  setPeriod: (period: string) => void;
+}
+
+export const VisitorHistoryTerminal = React.memo(({
+  isDark, history, historyLoading, retryHistory, loadOlder, loadingOlder, view, setView, period, setPeriod,
+}: HistoryProps) => {
   const t = useTranslations("analytics");
-  const furthestLabel = useLocale().startsWith("es") ? "Sección más avanzada" : "Furthest section";
-  const [view, setView] = React.useState<"sessions" | "registrations" | "events">("sessions");
+  const spanish = useLocale().startsWith("es");
+  const furthestLabel = spanish ? "Sección más avanzada" : "Furthest section";
   const sessions = history?.sessions ?? [];
   const regs = history?.recent_registrations ?? [];
   const events = history?.recent_events ?? [];
@@ -34,8 +49,25 @@ export const VisitorHistoryTerminal = React.memo(({ isDark, history }: { isDark:
         </div>
       </div>
 
+      <select aria-label={spanish ? "Periodo del historial" : "History range"} value={period}
+        onChange={(event) => setPeriod(event.target.value)}
+        className="mx-3 mt-2 self-start rounded bg-zinc-800 px-2 py-1 text-xs text-gray-200">
+        <option value="all">{spanish ? "Todo el historial" : "All history"}</option>
+        <option value="day">{t("visitors_period_day")}</option>
+        <option value="week">{t("visitors_period_week")}</option>
+        <option value="month">{t("visitors_period_month")}</option>
+      </select>
+      {retryHistory && (
+        <div role="alert" className="mx-3 mt-2 flex items-center justify-between gap-2 text-xs text-amber-300">
+          {spanish ? "No se pudo cargar el historial." : "Could not load history."}
+          <button type="button" className="underline" onClick={retryHistory}>
+            {spanish ? "Reintentar" : "Retry"}
+          </button>
+        </div>
+      )}
       <div className="flex-1 min-h-0 overflow-y-auto p-3 font-mono text-[11px] space-y-1.5 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
-        {view === "sessions" ? (
+        {historyLoading ? <p role="status" className="text-gray-400">{t("visitors_loading")}</p>
+          : !history && retryHistory ? null : view === "sessions" ? (
           sessions.length === 0 ? <p className="text-gray-500 text-center py-8">{t("visitors_no_data")}</p> : sessions.map((s) => (
             <div key={s.session_id} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5 rounded bg-white/[0.02] hover:bg-white/[0.05]">
               <span className="text-gray-500 shrink-0">[{formatClock(s.last_seen_at)}]</span>
@@ -70,6 +102,12 @@ export const VisitorHistoryTerminal = React.memo(({ isDark, history }: { isDark:
             {ev.cta_name && <span className="text-fuchsia-300 shrink-0">{ev.cta_name}</span>}
           </div>
         ))}
+        {loadOlder && !retryHistory && (
+          <button type="button" disabled={loadingOlder} onClick={loadOlder}
+            className="w-full rounded bg-white/5 py-2 text-cyan-300 hover:bg-white/10 disabled:opacity-50">
+            {loadingOlder ? t("visitors_loading") : spanish ? "Cargar anteriores" : "Load older"}
+          </button>
+        )}
       </div>
     </div>
   );

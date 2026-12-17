@@ -157,6 +157,34 @@ describe("useAutoTrialLaunch", () => {
     });
   });
 
+  it("checks the account from landing even without a selected organization", async () => {
+    mockSearchParams = new URLSearchParams("mode=signup&product=lingua&coupon=WELCOME");
+    vi.spyOn(marketplaceService, "getWelcomeTrialStatus").mockResolvedValue({
+      ...baseStatus,
+      already_used: true,
+      has_active_access: true,
+      is_active_trial: false,
+      eligible: false,
+    });
+    const claimSpy = vi.spyOn(marketplaceService, "claimWelcomeTrial");
+
+    renderHook(() =>
+      useAutoTrialLaunch({
+        isAuthenticated: true,
+        accessToken: "jwt-paid-789",
+        orgId: null,
+        isOrgsLoading: false,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(claimSpy).not.toHaveBeenCalled();
+      expect(assignSpy).toHaveBeenCalledWith(
+        expect.stringContaining("trial_sync=1#access_token=jwt-paid-789"),
+      );
+    });
+  });
+
   it("opens Lingua directly for users with active paid access", async () => {
     mockSearchParams = new URLSearchParams("mode=signup&product=lingua&coupon=WELCOME");
     vi.spyOn(marketplaceService, "getWelcomeTrialStatus").mockResolvedValue({
@@ -183,6 +211,35 @@ describe("useAutoTrialLaunch", () => {
         expect.stringContaining("trial_sync=1#access_token=jwt-paid-789"),
       );
     });
+  });
+
+  it("never reclaims a used account even if eligible flag is stale", async () => {
+    mockSearchParams = new URLSearchParams("product=lingua&coupon=WELCOME&autolaunch=1");
+    vi.spyOn(marketplaceService, "getWelcomeTrialStatus").mockResolvedValue({
+      ...baseStatus,
+      already_used: true,
+      has_active_access: false,
+      is_active_trial: false,
+      expires_at: "2026-10-01T00:00:00Z",
+      eligible: true,
+    });
+    const claimSpy = vi.spyOn(marketplaceService, "claimWelcomeTrial");
+
+    const { result } = renderHook(() =>
+      useAutoTrialLaunch({
+        isAuthenticated: true,
+        accessToken: "jwt-expired-111",
+        orgId: "org-4",
+        isOrgsLoading: false,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.trialState.kind).toBe("already_used");
+    });
+    expect(claimSpy).not.toHaveBeenCalled();
+    expect(assignSpy).not.toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith("/?tab=marketplace");
   });
 
   it("blocks blind redirect and exposes already_used modal state when trial expired", async () => {
