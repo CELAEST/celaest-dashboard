@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { preload } from "react-dom";
 import { useTranslations } from "next-intl";
 import { useCouponUsage } from "../hooks/useCouponUsage";
 import { useMarketplaceCouponStore } from "../store";
@@ -11,7 +12,7 @@ import { toast } from "sonner";
 import { LinguaTrialBanner } from "./LinguaTrialBanner";
 
 interface MarketplaceInternalHeroProps {
-  isLoading?: boolean;
+  isOrgLoading?: boolean;
   onTrialClaimed?: () => void;
 }
 
@@ -21,14 +22,14 @@ interface MarketplaceInternalHeroProps {
  * Commercial banner for the internal / authenticated marketplace view.
  *
  * Never renders while loading or checking coupon eligibility (`isChecking` /
- * `isLoading`), avoiding any brief flash when the coupon is already used.
+ * `isOrgLoading`), avoiding any brief flash when the coupon is already used.
  */
 export const MarketplaceInternalHero: React.FC<MarketplaceInternalHeroProps> = ({
-  isLoading = false,
+  isOrgLoading = false,
   onTrialClaimed,
 }) => {
   const t = useTranslations("marketplace");
-  const { isUsed, isChecking, markCouponAsUsed } = useCouponUsage();
+  const { isUsed, isChecking, isTrialEligible, markCouponAsUsed } = useCouponUsage();
   const { activeCoupon, setCoupon } = useMarketplaceCouponStore();
   const { token } = useApiAuth();
   const orgId = useOrgStore((s) => s.currentOrg?.id ?? null);
@@ -86,7 +87,11 @@ export const MarketplaceInternalHero: React.FC<MarketplaceInternalHeroProps> = (
     }
   };
 
-  if (isUsed || isChecking || isLoading) {
+  // Load the portrait in parallel, without displaying the offer before verification.
+  if (token && !isUsed && isChecking) {
+    preload("/images/banners/lingua-liam.webp", { as: "image", fetchPriority: "high" });
+  }
+  if (isUsed || isChecking || isOrgLoading || !isTrialEligible) {
     return null;
   }
 

@@ -476,11 +476,9 @@ export function MarketplaceDashboardView() {
           ref={contentScrollRef}
           className="flex-1 overflow-y-auto no-scrollbar bg-[#020204]"
         >
-          {/* Commercial Banner for Authenticated Users (Scoped to cards column, disappears when trial is claimed or loading) */}
+          {/* Commercial Banner for Authenticated Users (Scoped to cards column, independent from catalog and asset requests) */}
           <MarketplaceInternalHero
-            isLoading={
-              isLoading || isAssetsLoading || isOrgsLoading
-            }
+            isOrgLoading={isOrgsLoading}
             onTrialClaimed={() => {
               void refreshAssets();
               setShowWelcomePurchaseModal(true);

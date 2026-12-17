@@ -94,17 +94,33 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
     useMarketplaceCouponStore.setState({ activeCoupon: null });
   });
 
-  it("never renders the 15-day Lingua trial banner for even a single frame while preferences or catalog are loading", async () => {
+  it("renders for a verified account even if the catalog is still pending", async () => {
+    mockGetPreferences.mockResolvedValueOnce({ preferences: { raw: "{}" } });
+    // The banner receives only organization readiness, not catalog or asset loading.
+    render(<MarketplaceInternalHero isOrgLoading={false} />);
+    expect(await screen.findByRole("region", { name: /Habla inglés con Liam/i })).toBeInTheDocument();
+    expect(mockClaimWelcomeTrial).not.toHaveBeenCalled();
+  });
+
+  it("never offers an unconfirmed trial when the eligibility request fails", async () => {
+    mockGetPreferences.mockResolvedValueOnce({ preferences: { raw: "{}" } });
+    mockGetWelcomeTrialStatus.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => { render(<MarketplaceInternalHero />); });
+    expect(screen.queryByRole("region", { name: /Habla inglés con Liam/i })).toBeNull();
+    expect(localStorage.getItem("celaest_coupon_used")).toBeNull();
+  });
+
+  it("never renders the 15-day Lingua trial banner for even a single frame while preferences or the organization are loading", async () => {
     const prefsDeferred = deferred<{ preferences: { raw: string | null } }>();
     mockGetPreferences.mockReturnValueOnce(prefsDeferred.promise);
 
-    const { rerender } = render(<MarketplaceInternalHero isLoading={true} />);
+    const { rerender } = render(<MarketplaceInternalHero isOrgLoading={true} />);
 
-    // Frame 0 while both isLoading=true and getPreferences is pending
+    // Frame 0 while both isOrgLoading=true and getPreferences is pending
     expect(screen.queryByRole("region", { name: /Habla inglés con Liam/i })).toBeNull();
 
-    // Catalog finishes loading, but getPreferences is still pending -> STILL hidden (no flash!)
-    rerender(<MarketplaceInternalHero isLoading={false} />);
+    // Organization finishes loading, but getPreferences is still pending -> STILL hidden (no flash!)
+    rerender(<MarketplaceInternalHero isOrgLoading={false} />);
     expect(screen.queryByRole("region", { name: /Habla inglés con Liam/i })).toBeNull();
 
     // Even if resolved as eligible only AFTER both settle, no premature render occurred above
@@ -128,7 +144,7 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
     const prefsDeferred = deferred<{ preferences: { raw: string | null } }>();
     mockGetPreferences.mockReturnValueOnce(prefsDeferred.promise);
 
-    render(<MarketplaceInternalHero isLoading={false} />);
+    render(<MarketplaceInternalHero isOrgLoading={false} />);
 
     // Before API resolves (localStorage empty): hidden!
     expect(screen.queryByRole("region", { name: /Habla inglés con Liam/i })).toBeNull();
@@ -153,12 +169,12 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
     expect(useMarketplaceCouponStore.getState().activeCoupon).toBeNull();
   });
 
-  it("renders the 15-day Lingua trial banner once preferences confirm eligibility and catalog loading finishes", async () => {
+  it("renders the 15-day Lingua trial banner once preferences confirm eligibility and the organization is ready", async () => {
     mockGetPreferences.mockResolvedValueOnce({
       preferences: { raw: JSON.stringify({ marketplace_coupon_used: false }) },
     });
 
-    render(<MarketplaceInternalHero isLoading={false} />);
+    render(<MarketplaceInternalHero isOrgLoading={false} />);
 
     await waitFor(() => {
       expect(screen.getByRole("region", { name: /Habla inglés con Liam/i })).toBeInTheDocument();
@@ -185,7 +201,7 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
       activeCoupon: { code: "WELCOME", type: "percentage", value: 100, isTrial: true, trialDays: 15 },
     });
 
-    render(<MarketplaceInternalHero isLoading={false} />);
+    render(<MarketplaceInternalHero isOrgLoading={false} />);
 
     await waitFor(() => {
       expect(localStorage.getItem("celaest_coupon_used")).toBe("true");
@@ -220,7 +236,7 @@ describe("MarketplaceInternalHero Anti-Flash Gate", () => {
     const onTrialClaimed = vi.fn();
 
     render(
-      <MarketplaceInternalHero isLoading={false} onTrialClaimed={onTrialClaimed} />,
+      <MarketplaceInternalHero isOrgLoading={false} onTrialClaimed={onTrialClaimed} />,
     );
 
     const cta = await waitFor(() =>

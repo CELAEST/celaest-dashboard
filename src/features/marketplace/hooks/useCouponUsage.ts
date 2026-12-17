@@ -72,9 +72,10 @@ export function useCouponUsage() {
 
   const storageUsedNow = readCouponUsedFromStorage(userId);
   const effectiveIsUsed = (usedBy !== null && usedBy === userId) || storageUsedNow;
-  const activeIdentity = token ? `${userId ?? "anon"}` : null;
+  const activeIdentity = token && userId ? `${userId}:${orgId ?? "personal"}` : null;
+  const [eligibleFor, setEligibleFor] = useState<string | null>(null);
   const isChecking =
-    !effectiveIsUsed && (!token || checkedIdentity !== activeIdentity);
+    !effectiveIsUsed && (!activeIdentity || checkedIdentity !== activeIdentity);
 
   // Clear WELCOME coupon immediately whenever we know it's already used
   useEffect(() => {
@@ -85,9 +86,9 @@ export function useCouponUsage() {
 
   // Check DB preferences and backend Lingua WELCOME trial eligibility on mount
   useEffect(() => {
-    if (!token || storageUsedNow) return;
+    if (!token || !activeIdentity || storageUsedNow) return;
     let isMounted = true;
-    const identity = `${userId ?? "anon"}`;
+    const identity = activeIdentity;
 
     const trialStatusPromise =
       typeof marketplaceService.getWelcomeTrialStatus === "function"
@@ -111,6 +112,9 @@ export function useCouponUsage() {
         const backendUnavailableOrUsed =
           trialStatus?.already_used === true || trialStatus?.has_active_access === true;
 
+        const eligible = !prefsUsed && trialStatus?.eligible === true &&
+          trialStatus.already_used === false && trialStatus.has_active_access === false;
+        setEligibleFor(eligible ? identity : null);
         if (prefsUsed || backendUnavailableOrUsed) {
           setUsedBy(userId ?? null);
           writeCouponUsedToStorage(userId);
@@ -130,7 +134,7 @@ export function useCouponUsage() {
     return () => {
       isMounted = false;
     };
-  }, [token, userId, orgId, storageUsedNow, clearCoupon]);
+  }, [token, userId, orgId, activeIdentity, storageUsedNow, clearCoupon]);
 
   // Listen to custom event & storage event for cross-tab sync
   useEffect(() => {
@@ -181,6 +185,7 @@ export function useCouponUsage() {
 
   return {
     isUsed: effectiveIsUsed,
+    isTrialEligible: !!activeIdentity && eligibleFor === activeIdentity,
     isChecking,
     markCouponAsUsed,
     resetCouponUsage,
