@@ -94,10 +94,7 @@ export function useAuthSession() {
       // Without this, session stays null → token is null → all React Query hooks
       // with `enabled: !!token` are disabled → no data fetching → empty UIs.
       //
-      // RACE CONDITION FIX: Zustand's persist middleware hydrates from localStorage
-      // asynchronously. When this effect fires, getState().user may still be null
-      // (the pre-hydration default). We read directly from localStorage as fallback
-      // to bypass Zustand's async hydration timing.
+      // Only the Playwright fixture supplies a user hint before cookie initialization.
       const playwrightToken = window.sessionStorage.getItem('playwright-token')!;
       let existingUser = useAuthStore.getState().user;
       if (!existingUser) {
@@ -123,30 +120,6 @@ export function useAuthSession() {
     }
 
     let isMounted = true;
-
-    const readPersistedStoreSession = (): {
-      user: NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
-      session: NonNullable<ReturnType<typeof useAuthStore.getState>["session"]>;
-    } | null => {
-      const inMemory = useAuthStore.getState();
-      if (inMemory.session?.accessToken && inMemory.user) {
-        return { user: inMemory.user, session: inMemory.session };
-      }
-      if (typeof window === "undefined") return null;
-      try {
-        const raw = localStorage.getItem("celaest-auth-storage");
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        const storedSession = parsed?.state?.session;
-        const storedUser = parsed?.state?.user || storedSession?.user;
-        if (storedSession?.accessToken && storedUser) {
-          return { user: storedUser, session: storedSession };
-        }
-      } catch {
-        // ignore storage parse errors
-      }
-      return null;
-    };
 
     const ensureFreshSupabaseSession = async (verifiedUser: Session["user"]) => {
       try {
@@ -182,25 +155,10 @@ export function useAuthSession() {
       (event: AuthChangeEvent, currentSession: Session | null) => {
         if (!isMounted) return;
         if (!currentSession) {
-          const persisted = readPersistedStoreSession();
-          // Preserve active CELAEST 24h session if Supabase emits a background SIGNED_OUT
-          // (e.g. when entering Lingua or using a backend-issued 24h JWT).
-          // Explicit user signOut() already clears localStorage before reset().
-          if (
-            persisted?.session?.accessToken &&
-            !isJwtNearOrPastExpiry(persisted.session.accessToken, 5)
-          ) {
-            if (!useAuthStore.getState().session?.accessToken) {
-              setAuth(persisted);
-            }
-            return;
-          }
-          if (event === "SIGNED_OUT" || !persisted?.session?.accessToken) {
+          // A background Supabase sign-out must not discard a live backend OTP session.
+          const token = useAuthStore.getState().session?.accessToken;
+          if (!token || (event === "SIGNED_OUT" && isJwtNearOrPastExpiry(token, 5))) {
             syncSession(null);
-            return;
-          }
-          if (!useAuthStore.getState().session?.accessToken) {
-            setAuth(persisted);
           }
           return;
         }
@@ -314,21 +272,17 @@ export function useAuthSession() {
 
         const { data: userData, error: userError } = await supabase.auth.getUser();
         if (userError || !userData.user) {
-          const persisted = readPersistedStoreSession();
-          const storedToken = persisted?.session?.accessToken;
-          if (persisted && storedToken) {
-            if (!useAuthStore.getState().session?.accessToken) {
-              setAuth(persisted);
-            }
+          const activeSession = useAuthStore.getState().session;
+          if (activeSession?.accessToken) {
             try {
               const { authService } = await import("../services/auth.service");
-              const verified = await authService.verifySession(storedToken);
+              const verified = await authService.verifySession(activeSession.accessToken);
               if (verified?.valid) {
                 setBackendSynced(true);
                 return;
               }
             } catch {
-              const expiresAtMs = (persisted.session.expiresAt || 0) * 1000;
+              const expiresAtMs = (activeSession.expiresAt || 0) * 1000;
               if (!expiresAtMs || expiresAtMs > Date.now()) {
                 return;
               }
@@ -336,7 +290,7 @@ export function useAuthSession() {
           }
           syncSession(null);
         } else {
-          // Ensure Zustand store + localStorage mirror the latest refreshed Supabase token
+          // Ensure the in-memory store mirrors the latest refreshed Supabase token
           await ensureFreshSupabaseSession(userData.user);
         }
       } catch (error: unknown) {
@@ -349,8 +303,7 @@ export function useAuthSession() {
 
     const handleVisibilityOrFocus = () => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      const persisted = readPersistedStoreSession();
-      const activeTok = persisted?.session?.accessToken;
+      const activeTok = useAuthStore.getState().session?.accessToken;
       if (activeTok && isJwtNearOrPastExpiry(activeTok, 15 * 60)) {
         void recoverDashboardSession(activeTok);
       }

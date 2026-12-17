@@ -6,9 +6,10 @@ import Logo from "@/components/icons/Logo";
 
 interface AuthHeaderProps {
   isDark: boolean;
+  isLingua?: boolean;
 }
 
-export const AuthHeader: React.FC<AuthHeaderProps> = ({ isDark }) => {
+export const AuthHeader: React.FC<AuthHeaderProps> = ({ isDark, isLingua }) => {
   return (
     <motion.div
       className="flex items-center gap-2.5 mb-2.5 sm:mb-3 w-full pr-16 sm:pr-0"
@@ -37,7 +38,7 @@ export const AuthHeader: React.FC<AuthHeaderProps> = ({ isDark }) => {
             isDark ? "text-violet-400/60" : "text-blue-500/60"
           }`}
         >
-          DASHBOARD
+          {isLingua ? "LINGUA" : "DASHBOARD"}
         </span>
       </div>
     </motion.div>

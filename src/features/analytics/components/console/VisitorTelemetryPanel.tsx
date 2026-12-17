@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowsClockwise, ShieldCheck, Trash } from "@phosphor-icons/react";
+import { ArrowsClockwise, ShieldCheck } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { setOwnerOptOut } from "@/lib/analytics";
 import { useVisitorTelemetry } from "@/features/analytics/hooks/useVisitorTelemetry";
@@ -13,7 +13,7 @@ export const VisitorTelemetryPanel = React.memo(({ isDark }: { isDark: boolean }
   const t = useTranslations("analytics");
   const [period, setPeriod] = React.useState<"day" | "week" | "month">("week");
   const [surface, setSurface] = React.useState("all");
-  const { funnel, history, isLoading, isFetching, clearSessions, isClearing, refresh } = useVisitorTelemetry(period, surface);
+  const { funnel, history, isLoading, isFetching, refresh } = useVisitorTelemetry(period, surface);
 
   React.useEffect(() => { setOwnerOptOut(true); }, []);
 
@@ -21,12 +21,6 @@ export const VisitorTelemetryPanel = React.memo(({ isDark }: { isDark: boolean }
     () => ["all", ...(funnel?.available_surfaces ?? []).filter((s) => s !== "all")],
     [funnel?.available_surfaces],
   );
-
-  const handleClear = async () => {
-    if (window.confirm(t("visitors_clear_confirm"))) {
-      await clearSessions();
-    }
-  };
 
   return (
     <div className="h-full w-full flex flex-col min-h-0 gap-3 overflow-hidden">
@@ -52,9 +46,6 @@ export const VisitorTelemetryPanel = React.memo(({ isDark }: { isDark: boolean }
           <span className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
             <ShieldCheck className="w-3.5 h-3.5" />{t("visitors_owner_excluded")}
           </span>
-          <button type="button" disabled={isClearing} onClick={handleClear} className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-colors ${isDark ? "bg-white/5 border-white/10 text-amber-300 hover:bg-amber-500/15" : "bg-white border-gray-200 text-amber-700 hover:bg-amber-50"}`}>
-            <Trash className="w-3.5 h-3.5" />{t("visitors_clear_sessions")}
-          </button>
           <button type="button" onClick={refresh} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-colors ${isDark ? "bg-white/5 border-white/10 text-gray-300 hover:bg-white/10" : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50"}`}>
             <ArrowsClockwise className={`w-3.5 h-3.5 ${isFetching ? "animate-spin text-cyan-400" : ""}`} />{t("visitors_refresh")}
           </button>

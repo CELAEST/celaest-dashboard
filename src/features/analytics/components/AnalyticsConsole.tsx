@@ -23,7 +23,7 @@ export const AnalyticsConsole: React.FC = () => {
   const { isSuperAdmin } = useRole();
   const t = useTranslations("analytics");
   const [activeTab, setActiveTab] = React.useState<"command" | "visitors" | "terminal">(
-    "command",
+    "visitors",
   );
 
   return (
@@ -39,20 +39,6 @@ export const AnalyticsConsole: React.FC = () => {
                 className={`flex items-center p-1 rounded-full ${isDark ? "bg-white/5 border border-white/5" : "bg-gray-100 border border-gray-200"}`}
               >
                 <button
-                  onClick={() => setActiveTab("command")}
-                  className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
-                    activeTab === "command"
-                      ? isDark
-                        ? "bg-cyan-500 text-white shadow-lg shadow-cyan-500/20"
-                        : "bg-white text-gray-900 shadow-sm"
-                      : isDark
-                        ? "text-gray-500 hover:text-gray-300"
-                        : "text-gray-500 hover:text-gray-700"
-                  }`}
-                >
-                  {t("command_center")}
-                </button>
-                <button
                   onClick={() => setActiveTab("visitors")}
                   className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
                     activeTab === "visitors"
@@ -65,6 +51,20 @@ export const AnalyticsConsole: React.FC = () => {
                   }`}
                 >
                   {t("visitor_telemetry")}
+                </button>
+                <button
+                  onClick={() => setActiveTab("command")}
+                  className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all ${
+                    activeTab === "command"
+                      ? isDark
+                        ? "bg-cyan-500 text-white shadow-lg shadow-cyan-500/20"
+                        : "bg-white text-gray-900 shadow-sm"
+                      : isDark
+                        ? "text-gray-500 hover:text-gray-300"
+                        : "text-gray-500 hover:text-gray-700"
+                  }`}
+                >
+                  {t("command_center")}
                 </button>
                 <button
                   onClick={() => setActiveTab("terminal")}

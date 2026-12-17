@@ -231,15 +231,6 @@ export const analyticsApi = {
     });
   },
 
-  async clearVisitorSessions(
-    token: string,
-    orgId: string,
-  ): Promise<{ deleted_sessions: number }> {
-    return api.delete<{ deleted_sessions: number }>(
-      "/api/v1/org/analytics/visitors/sessions",
-      { token, orgId },
-    );
-  },
 };
 
 export interface SystemEvent {

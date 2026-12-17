@@ -9,8 +9,8 @@
  *   5. setBackendSynced — isolated synced flag
  *   6. setError — sets error, clears isLoading
  *   7. reset — clears all state + wipes celaest:revoked_orgs from sessionStorage
- *   8. reset — does NOT touch localStorage auth key (Zustand persist re-writes)
- *   9. Persistence — user and isAuthenticated survive module reload (read from localStorage)
+ *   8. Legacy session data is discarded before use
+ *   9. Marketplace hints never authenticate the user on reload
  *  10. Persistence — session is NOT persisted (security: no tokens in localStorage)
  *  11. reset — clears isBackendSynced flag
  *  12. setAuth clears previous errors
@@ -263,9 +263,9 @@ describe("reset() — isBackendSynced", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 9. Persistence — user and isAuthenticated survive module reload
+// 9. Persistence — Marketplace hints only, never session state
 // ─────────────────────────────────────────────────────────────────────────────
-describe("Zustand persist", () => {
+describe("Auth storage", () => {
   it("persists user and isAuthenticated to localStorage", () => {
     act(() => {
       useAuthStore.getState().setAuth({ user: MOCK_USER, session: MOCK_SESSION });
@@ -294,5 +294,31 @@ describe("Zustand persist", () => {
     expect(parsed.state.session).toBeUndefined();
     expect(JSON.stringify(parsed)).not.toContain("accessToken");
     expect(JSON.stringify(parsed)).not.toContain("jwt-access-token");
+    expect(raw).not.toContain(MOCK_SESSION.refreshToken);
+  });
+
+  it.each([
+    JSON.stringify({ version: 0, state: { user: MOCK_USER, session: MOCK_SESSION, isAuthenticated: true } }),
+    JSON.stringify({ state: { user: { ...MOCK_USER, refresh_token: MOCK_SESSION.refreshToken } } }),
+    "{bad-json",
+  ])("drops unsafe auth storage before hydration, without clearing other keys (%#)", async (raw) => {
+    localStorage.setItem("celaest-auth-storage", raw);
+    localStorage.setItem("theme", "dark");
+    vi.resetModules();
+    const { useAuthStore: fresh } = await import("@/features/auth/stores/useAuthStore");
+    expect(fresh.getState()).toMatchObject({ user: null, session: null, isAuthenticated: false, isLoading: true });
+    expect(localStorage.getItem("celaest-auth-storage")).toBeNull();
+    expect(localStorage.getItem("theme")).toBe("dark");
+  });
+
+  it("does not treat persisted hints as a verified session on reload", async () => {
+    const user = { ...MOCK_USER, access_token: MOCK_SESSION.accessToken, refreshToken: MOCK_SESSION.refreshToken };
+    useAuthStore.getState().setAuth({ user, session: MOCK_SESSION });
+    const raw = localStorage.getItem("celaest-auth-storage");
+    expect(raw).not.toContain(MOCK_SESSION.accessToken);
+    expect(raw).not.toContain(MOCK_SESSION.refreshToken);
+    vi.resetModules();
+    const { useAuthStore: fresh } = await import("@/features/auth/stores/useAuthStore");
+    expect(fresh.getState()).toMatchObject({ user: null, session: null, isAuthenticated: false, isLoading: true });
   });
 });

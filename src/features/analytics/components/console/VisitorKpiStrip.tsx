@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Users, Pulse, Clock, ArrowsDownUp, CursorClick, UserPlus } from "@phosphor-icons/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { VisitorFunnelSummary } from "@/features/analytics/api/analytics.api";
 
 interface VisitorKpiStripProps {
@@ -12,6 +12,7 @@ interface VisitorKpiStripProps {
 
 export const VisitorKpiStrip = React.memo(({ isDark, funnel }: VisitorKpiStripProps) => {
   const t = useTranslations("analytics");
+  const ctaSessionsLabel = useLocale().startsWith("es") ? "Sesiones con CTA" : "Sessions with CTA";
   const regValue = (funnel?.session_registrations ?? 0) > 0
     ? `${funnel?.registrations ?? 0} (${(funnel?.registration_rate ?? 0).toFixed(1)}%)`
     : String(funnel?.registrations ?? 0);
@@ -20,7 +21,7 @@ export const VisitorKpiStrip = React.memo(({ isDark, funnel }: VisitorKpiStripPr
     { key: "sessions", label: t("visitors_kpi_sessions"), value: String(funnel?.total_sessions ?? 0), icon: Pulse, accent: "text-emerald-400" },
     { key: "dwell", label: t("visitors_kpi_dwell"), value: `${Math.round(funnel?.avg_dwell_seconds ?? 0)}s`, icon: Clock, accent: "text-indigo-400" },
     { key: "scroll", label: t("visitors_kpi_scroll"), value: `${Math.round(funnel?.avg_scroll_pct ?? 0)}%`, icon: ArrowsDownUp, accent: "text-amber-400" },
-    { key: "cta", label: t("visitors_kpi_cta"), value: `${funnel?.cta_clicks ?? 0} (${(funnel?.cta_conversion_rate ?? 0).toFixed(1)}%)`, icon: CursorClick, accent: "text-fuchsia-400" },
+    { key: "cta", label: ctaSessionsLabel, value: `${funnel?.cta_clicks ?? 0} (${(funnel?.cta_conversion_rate ?? 0).toFixed(1)}%)`, icon: CursorClick, accent: "text-fuchsia-400" },
     { key: "regs", label: t("visitors_kpi_registrations"), value: regValue, icon: UserPlus, accent: "text-teal-400" },
   ];
 

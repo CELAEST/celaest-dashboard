@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Terminal } from "@phosphor-icons/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { VisitorHistoryResponse } from "@/features/analytics/api/analytics.api";
 
 const formatClock = (iso: string) =>
@@ -12,6 +12,7 @@ const formatShortDate = (iso: string) =>
 
 export const VisitorHistoryTerminal = React.memo(({ isDark, history }: { isDark: boolean; history: VisitorHistoryResponse | null }) => {
   const t = useTranslations("analytics");
+  const furthestLabel = useLocale().startsWith("es") ? "Sección más avanzada" : "Furthest section";
   const [view, setView] = React.useState<"sessions" | "registrations" | "events">("sessions");
   const sessions = history?.sessions ?? [];
   const regs = history?.recent_registrations ?? [];
@@ -42,7 +43,7 @@ export const VisitorHistoryTerminal = React.memo(({ isDark, history }: { isDark:
               <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-bold shrink-0">{s.source}</span>
               <span className="text-gray-200 font-semibold truncate">{s.surface}{s.current_path}</span>
               <span className="text-gray-500 shrink-0">{s.device_type}</span>
-              <span className="text-amber-400 font-bold shrink-0">{t("visitors_stopped_at")}: #{s.furthest_section || t("visitors_no_section")} ({s.max_scroll_pct}%)</span>
+              <span className="text-amber-400 font-bold shrink-0">{furthestLabel}: #{s.furthest_section || t("visitors_no_section")} ({s.max_scroll_pct}%)</span>
               <span className="text-emerald-400 shrink-0">{s.dwell_seconds}s</span>
               {s.registered && <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold shrink-0">{s.user_email || t("visitors_registered_badge")}</span>}
               {s.cta_clicked && <span className="px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-300 shrink-0">{s.last_cta}</span>}

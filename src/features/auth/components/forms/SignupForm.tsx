@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Lock, Envelope, User, Eye, EyeSlash, ArrowRight } from "@phosphor-icons/react";
 import { motion } from "motion/react";
-import { signupSchema, SignupFormValues } from "@/lib/validation/schemas/auth";
+import { createSignupSchema, type SignupFormValues } from "@/lib/validation/schemas/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -34,6 +34,11 @@ export const SignupForm: React.FC<SignupFormProps> = ({
 }) => {
   const [showPassword, setShowPassword] = useState(false);
   const tAuth = useTranslations("auth");
+  const signupSchema = createSignupSchema({
+    name: tAuth("signup_name_min"),
+    email: tAuth("signup_email_invalid"),
+    password: tAuth("signup_password_min"),
+  });
   const form = useForm<SignupFormValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
@@ -45,7 +50,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2 sm:space-y-2.5">
+      <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="space-y-2 sm:space-y-2.5">
         {/* Name Field */}
         <FormField
           control={form.control}

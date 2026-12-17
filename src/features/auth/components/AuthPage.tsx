@@ -172,9 +172,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ defaultMode }) => {
     setMode(mode === "signin" ? "signup" : "signin");
   };
 
+  const isLingua = searchParams.get("product")?.toLowerCase() === "lingua";
   const titleByMode: Record<AuthViewMode, string> = {
     signin: tAuth("welcome_back"),
-    signup: tAuth("create_account"),
+    signup: isLingua ? tAuth("lingua_signup_title") : tAuth("create_account"),
     forgot: tAuth("forgot_password_title"),
     otp: tAuth("otp_title"),
     reset: tAuth("reset_password_title"),
@@ -183,7 +184,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ defaultMode }) => {
 
   const descByMode: Record<AuthViewMode, string> = {
     signin: tAuth("enter_credentials"),
-    signup: tAuth("start_journey"),
+    signup: isLingua ? tAuth("lingua_signup_desc") : tAuth("start_journey"),
     forgot: tAuth("forgot_password_desc"),
     otp: tAuth("otp_desc"),
     reset: tAuth("reset_password_desc"),
@@ -228,7 +229,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ defaultMode }) => {
               </div>
 
               <div className="w-full">
-                <AuthHeader isDark={isDark} />
+                <AuthHeader isDark={isDark} isLingua={isLingua} />
 
                 <AnimatePresence mode="wait">
                   <motion.div

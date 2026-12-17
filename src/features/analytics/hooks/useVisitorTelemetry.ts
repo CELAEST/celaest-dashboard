@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useApiAuth } from "@/lib/use-api-auth";
 import { QUERY_KEYS } from "@/features/shared/constants/queryKeys";
 import { analyticsApi } from "../api/analytics.api";
@@ -11,7 +11,6 @@ export function useVisitorTelemetry(
   enabled = true,
 ) {
   const { token, orgId } = useApiAuth();
-  const queryClient = useQueryClient();
   const canQuery = Boolean(token && orgId && enabled);
 
   const funnelQuery = useQuery({
@@ -30,21 +29,12 @@ export function useVisitorTelemetry(
     refetchInterval: 45_000,
   });
 
-  const clearMutation = useMutation({
-    mutationFn: () => analyticsApi.clearVisitorSessions(token!, orgId!),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.analytics.all });
-    },
-  });
-
   return {
     funnel: funnelQuery.data ?? null,
     history: historyQuery.data ?? null,
     isLoading: funnelQuery.isLoading || historyQuery.isLoading,
     isFetching: funnelQuery.isFetching || historyQuery.isFetching,
     error: funnelQuery.error || historyQuery.error,
-    clearSessions: () => clearMutation.mutateAsync(),
-    isClearing: clearMutation.isPending,
     refresh: () => {
       void funnelQuery.refetch();
       void historyQuery.refetch();
